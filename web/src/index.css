@@ -1,0 +1,82 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Light — professional enterprise palette */
+    --color-background: 247 248 250; /* slate-ish canvas */
+    --color-surface: 255 255 255;
+    --color-surface-hover: 244 245 248;
+    --color-border: 226 229 234;
+    --color-input: 255 255 255;
+    --color-foreground: 17 24 39;
+    --color-muted: 241 243 246;
+    --color-muted-foreground: 100 108 122;
+    --color-primary: 79 70 229; /* indigo-600 */
+    --color-primary-foreground: 255 255 255;
+    --color-primary-hover: 67 56 202;
+    --color-success: 22 163 74;
+    --color-warning: 217 119 6;
+    --color-danger: 220 38 38;
+    --radius: 0.625rem;
+  }
+
+  .dark {
+    /* Dark — deep slate enterprise palette */
+    --color-background: 12 15 22;
+    --color-surface: 20 24 33;
+    --color-surface-hover: 28 33 44;
+    --color-border: 39 45 58;
+    --color-input: 26 31 41;
+    --color-foreground: 230 233 239;
+    --color-muted: 30 36 47;
+    --color-muted-foreground: 148 156 170;
+    --color-primary: 99 102 241; /* indigo-500 */
+    --color-primary-foreground: 255 255 255;
+    --color-primary-hover: 129 140 248;
+    --color-success: 34 197 94;
+    --color-warning: 245 158 11;
+    --color-danger: 248 113 113;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  ::selection {
+    @apply bg-primary/25;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--color-border)) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-border;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .focus-ring {
+    @apply outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-primary/60;
+  }
+}

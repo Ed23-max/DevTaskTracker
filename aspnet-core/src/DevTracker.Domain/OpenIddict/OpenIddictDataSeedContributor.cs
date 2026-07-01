@@ -102,6 +102,21 @@ public class OpenIddictDataSeedContributor : IDataSeedContributor, ITransientDep
                 clientUri: swaggerRootUrl
             );
         }
+
+        // React SPA Client (Resource Owner Password + Refresh Token flow, public client).
+        await CreateApplicationAsync(
+            name: "DevTracker_App",
+            type: OpenIddictConstants.ClientTypes.Public,
+            consentType: OpenIddictConstants.ConsentTypes.Implicit,
+            displayName: "DevTracker React SPA",
+            secret: null,
+            grantTypes: new List<string>
+            {
+                OpenIddictConstants.GrantTypes.Password,
+                OpenIddictConstants.GrantTypes.RefreshToken
+            },
+            scopes: commonScopes
+        );
     }
 
     private async Task CreateApplicationAsync(

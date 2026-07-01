@@ -1,0 +1,42 @@
+import {
+  LayoutDashboard,
+  FolderKanban,
+  Boxes,
+  Columns3,
+  ListTodo,
+  Timer,
+  Map,
+  Users,
+  UsersRound,
+  BarChart3,
+  Settings,
+  type LucideIcon,
+} from 'lucide-react';
+
+export interface NavItem {
+  label: string;
+  to: string;
+  icon: LucideIcon;
+  /** Group heading this item belongs to. */
+  section: string;
+}
+
+export const navItems: NavItem[] = [
+  { label: 'Dashboard', to: '/', icon: LayoutDashboard, section: 'Overview' },
+  { label: 'Workspaces', to: '/workspaces', icon: Boxes, section: 'Overview' },
+  { label: 'Projects', to: '/projects', icon: FolderKanban, section: 'Delivery' },
+  { label: 'Board', to: '/board', icon: Columns3, section: 'Delivery' },
+  { label: 'Backlog', to: '/backlog', icon: ListTodo, section: 'Delivery' },
+  { label: 'Sprints', to: '/sprints', icon: Timer, section: 'Delivery' },
+  { label: 'Roadmap', to: '/roadmap', icon: Map, section: 'Delivery' },
+  { label: 'Standups', to: '/standups', icon: Users, section: 'Collaboration' },
+  { label: 'Teams', to: '/teams', icon: UsersRound, section: 'Collaboration' },
+  { label: 'Reports', to: '/reports', icon: BarChart3, section: 'Insights' },
+  { label: 'Settings', to: '/settings', icon: Settings, section: 'System' },
+];
+
+/** Ordered unique section names, derived from navItems. */
+export const navSections = navItems.reduce<string[]>((acc, item) => {
+  if (!acc.includes(item.section)) acc.push(item.section);
+  return acc;
+}, []);

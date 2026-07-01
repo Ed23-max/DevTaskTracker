@@ -13,6 +13,7 @@ using DevTracker.MultiTenancy;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonXLite;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonXLite.Bundling;
 using Microsoft.OpenApi.Models;
+using OpenIddict.Server;
 using OpenIddict.Validation.AspNetCore;
 using Volo.Abp;
 using Volo.Abp.Account;
@@ -55,6 +56,12 @@ public class DevTrackerHttpApiHostModule : AbpModule
                 options.UseLocalServer();
                 options.UseAspNetCore();
             });
+        });
+
+        // Enable the Resource Owner Password flow used by the React SPA (DevTracker_App client).
+        PreConfigure<OpenIddictServerBuilder>(builder =>
+        {
+            builder.AllowPasswordFlow();
         });
     }
 

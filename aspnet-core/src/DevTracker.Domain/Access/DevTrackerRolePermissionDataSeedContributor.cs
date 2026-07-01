@@ -1,0 +1,204 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Volo.Abp.Authorization.Permissions;
+using Volo.Abp.Data;
+using Volo.Abp.DependencyInjection;
+using Volo.Abp.PermissionManagement;
+
+namespace DevTracker.Access;
+
+/// <summary>
+/// Central, idempotent role → permission grant seeder implementing the RBAC matrix
+/// from roles.md. It enumerates the permissions actually defined by the context
+/// <c>PermissionDefinitionProvider</c>s at runtime, so it never references stale names
+/// and automatically ignores permissions that don't exist. Grants override role names
+/// (per roles.md: "Permissions should always override simple role names"). Runs after
+/// <see cref="DevTrackerRoleDataSeedContributor"/> which creates the roles.
+/// </summary>
+public class DevTrackerRolePermissionDataSeedContributor : IDataSeedContributor, ITransientDependency
+{
+    // Group prefixes (verified against the *PermissionDefinitionProvider outputs).
+    private const string H = "DevTracker.Hierarchy";
+    private const string C = "DevTracker.Collaboration";
+    private const string AG = "DevTracker.Agile";
+    private const string O = "DevTracker.Organization";
+    private const string E = "DevTracker.Engagement";
+
+    // The ABP default admin role (the seeded admin user holds this) plus our own roles.
+    private const string DefaultAdminRole = "admin";
+
+    private readonly IPermissionDefinitionManager _permissionDefinitionManager;
+    private readonly IPermissionDataSeeder _permissionDataSeeder;
+
+    public DevTrackerRolePermissionDataSeedContributor(
+        IPermissionDefinitionManager permissionDefinitionManager,
+        IPermissionDataSeeder permissionDataSeeder)
+    {
+        _permissionDefinitionManager = permissionDefinitionManager;
+        _permissionDataSeeder = permissionDataSeeder;
+    }
+
+    public async Task SeedAsync(DataSeedContext context)
+    {
+        var all = (await _permissionDefinitionManager.GetPermissionsAsync())
+            .Select(p => p.Name)
+            .Where(n => n.StartsWith("DevTracker."))
+            .ToHashSet();
+
+        // All permissions under a group/resource prefix (or the exact name).
+        IEnumerable<string> Under(string prefix) =>
+            all.Where(n => n == prefix || n.StartsWith(prefix + "."));
+
+        // Read-only "view" roots: exactly DevTracker.<Group>.<Resource> (2 dots),
+        // excluding the flat DevTracker.Access.* admin permissions.
+        var viewRoots = all
+            .Where(n => n.Count(ch => ch == '.') == 2 && !n.StartsWith("DevTracker.Access."))
+            .ToList();
+
+        // Hierarchy grant helpers.
+        IEnumerable<string> HierarchyManageBut(params string[] excludedResources)
+            => Under(H).Where(n => !n.EndsWith(".ManagePermissions")
+                                   && !excludedResources.Any(r => n.StartsWith($"{H}.{r}")));
+
+        IEnumerable<string> WorkItems(params string[] actions)
+            => actions.Select(a => a == "" ? $"{H}.WorkItems" : $"{H}.WorkItems.{a}");
+
+        // View (Default) for a set of hierarchy resources.
+        IEnumerable<string> HView(params string[] resources)
+            => resources.Select(r => $"{H}.{r}");
+
+        var map = new Dictionary<string, IEnumerable<string>>
+        {
+            // Full system access.
+            [DefaultAdminRole] = all,
+            [DevTrackerRoles.Administrator] = all,
+
+            // Company-wide read-only visibility.
+            [DevTrackerRoles.Executive] = viewRoots.Concat(new[] { $"{E}.Standups.ViewAll" }),
+
+            // Owns delivery scope: create/plan everything except system administration.
+            [DevTrackerRoles.ProductOwner] = HierarchyManageBut("Workspaces", "Companies")
+                .Concat(HView("Workspaces", "Companies"))
+                .Concat(Under(AG))
+                .Concat(Under(C))
+                .Concat(new[] { $"{E}.Standups", $"{E}.Standups.ViewAll", $"{E}.Dashboards", $"{E}.Analytics" })
+                .Concat(Under($"{E}.Reports"))
+                .Concat(Under($"{E}.Notifications"))
+                .Concat(Under($"{E}.SavedFilters"))
+                .Concat(Under($"{O}.ProjectMemberships"))
+                .Concat(new[] { $"{O}.Teams", $"{O}.Departments", $"{O}.MemberProfiles" }),
+
+            // Manages assigned projects and their delivery.
+            [DevTrackerRoles.ProjectManager] = Under($"{H}.Projects")
+                .Concat(Under($"{H}.Processes"))
+                .Concat(Under($"{H}.Modules"))
+                .Concat(WorkItems("", "Create", "Update", "Assign", "Approve", "Archive", "Restore"))
+                .Concat(HView("Workspaces", "Companies"))
+                .Concat(Under(AG))
+                .Concat(Under($"{O}.ProjectMemberships"))
+                .Concat(Under($"{O}.Teams"))
+                .Concat(new[] { $"{O}.Departments", $"{O}.MemberProfiles" })
+                .Concat(Under(C))
+                .Concat(new[] { $"{E}.Standups", $"{E}.Standups.ViewAll", $"{E}.Dashboards", $"{E}.Analytics" })
+                .Concat(Under($"{E}.Reports"))
+                .Concat(Under($"{E}.Notifications"))
+                .Concat(Under($"{E}.SavedFilters")),
+
+            // Technical leadership: assign/approve tech work, moves Review -> Testing.
+            [DevTrackerRoles.TechLead] = WorkItems("", "Create", "Update", "Assign", "Approve", "Reject",
+                    "Archive", "Restore", "Move", "MoveToInProgress", "MoveToReview", "MoveToTesting")
+                .Concat(HView("Projects", "Processes", "Modules"))
+                .Concat(Under(C))
+                .Concat(new[] { $"{E}.Standups", $"{E}.Standups.Submit", $"{E}.Standups.ViewAll",
+                    $"{E}.Dashboards", $"{E}.Reports" })
+                .Concat(Under($"{E}.Notifications"))
+                .Concat(Under($"{E}.SavedFilters"))
+                .Concat(Under($"{AG}.Boards"))
+                .Concat(new[] { $"{AG}.Charts", $"{AG}.Sprints", $"{AG}.Sprints.Plan" }),
+
+            // Individual contributor: Todo -> InProgress -> Review.
+            [DevTrackerRoles.Developer] = WorkItems("", "Create", "Update", "Move", "MoveToInProgress", "MoveToReview")
+                .Concat(HView("Projects", "Processes", "Modules"))
+                .Concat(Under($"{C}.Comments"))
+                .Concat(Under($"{C}.Attachments"))
+                .Concat(Under($"{C}.TimeLogs"))
+                .Concat(Under($"{C}.Checklists"))
+                .Concat(Under($"{C}.Links"))
+                .Concat(Under($"{C}.Watchers"))
+                .Concat(new[] { $"{C}.Activity" })
+                .Concat(new[] { $"{E}.Standups", $"{E}.Standups.Submit", $"{E}.Dashboards" })
+                .Concat(Under($"{E}.Notifications"))
+                .Concat(Under($"{E}.SavedFilters"))
+                .Concat(new[] { $"{AG}.Boards", $"{AG}.Sprints", $"{AG}.Charts" }),
+
+            // Quality: Testing -> Done, rejects failed work, files bugs.
+            [DevTrackerRoles.QAEngineer] = WorkItems("", "Create", "Update", "Reject", "Move", "MoveToTesting", "MoveToDone")
+                .Concat(HView("Projects", "Modules"))
+                .Concat(Under($"{C}.Comments"))
+                .Concat(Under($"{C}.Attachments"))
+                .Concat(Under($"{C}.Watchers"))
+                .Concat(Under($"{C}.Links"))
+                .Concat(new[] { $"{C}.Activity" })
+                .Concat(new[] { $"{E}.Standups", $"{E}.Dashboards" })
+                .Concat(Under($"{E}.Notifications"))
+                .Concat(new[] { $"{AG}.Boards", $"{AG}.Charts" }),
+
+            // Design work items + mockups.
+            [DevTrackerRoles.Designer] = WorkItems("", "Create", "Update")
+                .Concat(HView("Projects", "Modules"))
+                .Concat(Under($"{C}.Comments"))
+                .Concat(Under($"{C}.Attachments"))
+                .Concat(Under($"{C}.Checklists"))
+                .Concat(Under($"{C}.Watchers"))
+                .Concat(new[] { $"{C}.Activity", $"{E}.Dashboards" })
+                .Concat(Under($"{E}.Notifications")),
+
+            // Requirements, user stories, acceptance criteria, docs.
+            [DevTrackerRoles.BusinessAnalyst] = WorkItems("", "Create", "Update")
+                .Concat(HView("Projects"))
+                .Concat(Under($"{C}.Comments"))
+                .Concat(Under($"{C}.Attachments"))
+                .Concat(Under($"{C}.Checklists"))
+                .Concat(new[] { $"{C}.Activity", $"{E}.Dashboards" })
+                .Concat(Under($"{E}.SavedFilters"))
+                .Concat(Under($"{E}.Notifications")),
+
+            // Support tickets, escalate bugs.
+            [DevTrackerRoles.Support] = WorkItems("", "Create")
+                .Concat(HView("Projects"))
+                .Concat(Under($"{C}.Comments"))
+                .Concat(Under($"{C}.Attachments"))
+                .Concat(Under($"{C}.Watchers"))
+                .Concat(new[] { $"{C}.Activity" })
+                .Concat(Under($"{E}.Notifications")),
+
+            // External client: view approved work, comment, upload files.
+            [DevTrackerRoles.Client] = new[]
+            {
+                $"{H}.Projects", $"{H}.WorkItems",
+                $"{C}.Comments", $"{C}.Comments.Create",
+                $"{C}.Attachments", $"{C}.Attachments.Create",
+            }.Concat(Under($"{E}.Notifications")),
+
+            // Guest: no global grants — access is via resource-scoped ResourceMember grants only.
+            [DevTrackerRoles.Guest] = System.Array.Empty<string>(),
+        };
+
+        foreach (var (roleName, permissions) in map)
+        {
+            // Keep only defined permissions; de-duplicate.
+            var granted = permissions.Where(all.Contains).Distinct().ToList();
+            if (granted.Count == 0)
+            {
+                continue;
+            }
+
+            await _permissionDataSeeder.SeedAsync(
+                RolePermissionValueProvider.ProviderName,
+                roleName,
+                granted,
+                context?.TenantId);
+        }
+    }
+}

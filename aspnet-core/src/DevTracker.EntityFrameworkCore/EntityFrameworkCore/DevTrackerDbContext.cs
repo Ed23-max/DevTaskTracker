@@ -53,6 +53,54 @@ public class DevTrackerDbContext :
 
     #endregion
 
+    #region DevTracker aggregate roots
+    // Declared so ABP registers default IRepository<T, Guid> for each aggregate root.
+    // (Entity mapping itself is applied via ApplyConfigurationsFromAssembly.)
+
+    // Hierarchy
+    public DbSet<DevTracker.Hierarchy.Workspace> Workspaces { get; set; } = null!;
+    public DbSet<DevTracker.Hierarchy.Company> Companies { get; set; } = null!;
+    public DbSet<DevTracker.Hierarchy.Project> Projects { get; set; } = null!;
+    public DbSet<DevTracker.Hierarchy.Process> Processes { get; set; } = null!;
+    public DbSet<DevTracker.Hierarchy.Module> Modules { get; set; } = null!;
+    public DbSet<DevTracker.Hierarchy.WorkItem> WorkItems { get; set; } = null!;
+
+    // Collaboration
+    public DbSet<DevTracker.Collaboration.Comment> Comments { get; set; } = null!;
+    public DbSet<DevTracker.Collaboration.Attachment> Attachments { get; set; } = null!;
+    public DbSet<DevTracker.Collaboration.Checklist> Checklists { get; set; } = null!;
+    public DbSet<DevTracker.Collaboration.Label> Labels { get; set; } = null!;
+    public DbSet<DevTracker.Collaboration.WorkItemLink> WorkItemLinks { get; set; } = null!;
+    public DbSet<DevTracker.Collaboration.TimeLog> TimeLogs { get; set; } = null!;
+    public DbSet<DevTracker.Collaboration.Watcher> Watchers { get; set; } = null!;
+    public DbSet<DevTracker.Collaboration.ActivityLog> ActivityLogs { get; set; } = null!;
+
+    // Agile
+    public DbSet<DevTracker.Agile.Sprint> Sprints { get; set; } = null!;
+    public DbSet<DevTracker.Agile.Board> Boards { get; set; } = null!;
+    public DbSet<DevTracker.Agile.Milestone> Milestones { get; set; } = null!;
+    public DbSet<DevTracker.Agile.Release> Releases { get; set; } = null!;
+    public DbSet<DevTracker.Agile.Goal> Goals { get; set; } = null!;
+    public DbSet<DevTracker.Agile.Roadmap> Roadmaps { get; set; } = null!;
+
+    // Organization
+    public DbSet<DevTracker.Organization.Department> Departments { get; set; } = null!;
+    public DbSet<DevTracker.Organization.Team> Teams { get; set; } = null!;
+    public DbSet<DevTracker.Organization.ProjectMembership> ProjectMemberships { get; set; } = null!;
+    public DbSet<DevTracker.Organization.Invitation> Invitations { get; set; } = null!;
+    public DbSet<DevTracker.Organization.MemberProfile> MemberProfiles { get; set; } = null!;
+
+    // Engagement
+    public DbSet<DevTracker.Engagement.Standup> Standups { get; set; } = null!;
+    public DbSet<DevTracker.Engagement.Notification> Notifications { get; set; } = null!;
+    public DbSet<DevTracker.Engagement.SavedFilter> SavedFilters { get; set; } = null!;
+
+    // Access
+    public DbSet<DevTracker.Access.ResourceMember> ResourceMembers { get; set; } = null!;
+    public DbSet<DevTracker.Access.PermissionAuditLog> PermissionAuditLogs { get; set; } = null!;
+
+    #endregion
+
     public DevTrackerDbContext(DbContextOptions<DevTrackerDbContext> options)
         : base(options)
     {
@@ -74,13 +122,12 @@ public class DevTrackerDbContext :
         builder.ConfigureFeatureManagement();
         builder.ConfigureTenantManagement();
 
-        /* Configure your own tables/entities inside here */
+        /* Configure your own tables/entities inside here.
+         *
+         * Each bounded context registers its entities via an IEntityTypeConfiguration<T>
+         * placed under EntityFrameworkCore/<Context>/. They are all applied here by
+         * assembly scan, so new entities never require editing this shared file. */
 
-        //builder.Entity<YourEntity>(b =>
-        //{
-        //    b.ToTable(DevTrackerConsts.DbTablePrefix + "YourEntities", DevTrackerConsts.DbSchema);
-        //    b.ConfigureByConvention(); //auto configure for the base class props
-        //    //...
-        //});
+        builder.ApplyConfigurationsFromAssembly(typeof(DevTrackerDbContext).Assembly);
     }
 }
