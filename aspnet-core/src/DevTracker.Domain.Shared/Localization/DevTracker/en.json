@@ -4,6 +4,36 @@
     "AppName": "DevTracker",
     "Menu:Home": "Home",
     "Welcome": "Welcome",
-    "LongWelcomeMessage": "Welcome to the application. This is a startup project based on the ABP framework. For more information, visit abp.io."
+    "LongWelcomeMessage": "Welcome to the application. This is a startup project based on the ABP framework. For more information, visit abp.io.",
+
+    "DevTracker:Hierarchy:001": "That status change isn't allowed. A work item can only move one step at a time (Backlog → Todo → In Progress → Review → Testing → Done → Released) or be sent back to Backlog.",
+    "DevTracker:Hierarchy:002": "A title is required.",
+    "DevTracker:Hierarchy:003": "Estimates and time values can't be negative.",
+
+    "DevTracker:Collaboration:010": "A work item can't be linked to itself.",
+    "DevTracker:Collaboration:011": "That link already exists between these two work items.",
+    "DevTracker:Collaboration:020": "You're already watching this item.",
+
+    "DevTracker:Agile:DuplicateBoardColumn": "A board can't have two columns mapped to the same status.",
+    "DevTracker:Agile:DuplicateObjective": "That objective already exists on this goal.",
+    "DevTracker:Agile:DuplicateRoadmapItem": "That roadmap item already exists.",
+    "DevTracker:Agile:NegativeWipLimit": "A WIP limit can't be negative.",
+    "DevTracker:Agile:ObjectiveProgressOutOfRange": "Objective progress must be between 0 and 100.",
+    "DevTracker:Agile:ReleaseCancelled": "This release has been cancelled and can't be changed.",
+    "DevTracker:Agile:ReleaseNotPlanned": "Only a planned release can be approved.",
+    "DevTracker:Agile:RoadmapItemEndBeforeStart": "A roadmap item's end date can't be before its start date.",
+    "DevTracker:Agile:SprintEndBeforeStart": "A sprint's end date can't be before its start date.",
+    "DevTracker:Agile:SprintNegativeCommittedPoints": "Committed points can't be negative.",
+    "DevTracker:Agile:SprintNotActive": "This action requires the sprint to be active.",
+    "DevTracker:Agile:SprintNotPlanned": "Only a planned sprint can be started.",
+
+    "DevTracker.Organization:DepartmentCannotBeItsOwnParent": "A department can't be its own parent.",
+    "DevTracker.Organization:DuplicateProjectMembership": "This user is already a member of that project.",
+    "DevTracker.Organization:DuplicateSkill": "That skill is already on this profile.",
+    "DevTracker.Organization:DuplicateTeamMember": "This user is already a member of that team.",
+    "DevTracker.Organization:InvitationExpired": "This invitation has expired.",
+    "DevTracker.Organization:InvitationNotPending": "This invitation has already been accepted, declined or revoked.",
+    "DevTracker.Organization:SkillNotFound": "That skill couldn't be found on this profile.",
+    "DevTracker.Organization:TeamMemberNotFound": "That team member couldn't be found."
   }
 }

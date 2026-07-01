@@ -39,6 +39,9 @@ export function StandupsView({ projectId }: { projectId: string }) {
   const { user, hasPermission } = useAuth();
   const { nameFor } = useMemberLookup();
   const canSubmit = hasPermission('DevTracker.Engagement.Standups.Submit');
+  // The team feed requires ViewAll (leads/PO). Gate the query and the section so
+  // roles that can only submit their own standup don't hit a 403 error state.
+  const canViewTeam = hasPermission('DevTracker.Engagement.Standups.ViewAll');
 
   // Team feed is a single-day view; default to today. The backend filters on the
   // exact date, so we always send it (H5).
@@ -57,6 +60,7 @@ export function StandupsView({ projectId }: { projectId: string }) {
       api.get<StandupDto[]>(`/app/standup/team/${projectId}`, {
         params: { date: teamDate },
       }),
+    enabled: canViewTeam,
   });
 
   const {
@@ -212,7 +216,8 @@ export function StandupsView({ projectId }: { projectId: string }) {
         </Card>
       </div>
 
-      {/* Team feed column */}
+      {/* Team feed column (leads/PO only) */}
+      {canViewTeam && (
       <div className="lg:col-span-2">
         <Card>
           <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -275,6 +280,7 @@ export function StandupsView({ projectId }: { projectId: string }) {
           </CardContent>
         </Card>
       </div>
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ using DevTracker.Collaboration.Comments;
 using DevTracker.Permissions;
 using Microsoft.AspNetCore.Authorization;
 using Volo.Abp.Application.Services;
+using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
 
 namespace DevTracker.Collaboration.Comments;
@@ -42,7 +43,13 @@ public class CommentAppService :
     protected override async Task<Comment> GetEntityByIdAsync(Guid id)
     {
         var query = await Repository.WithDetailsAsync(x => x.Mentions);
-        return await AsyncExecuter.FirstAsync(query.Where(x => x.Id == id));
+        var comment = await AsyncExecuter.FirstOrDefaultAsync(query.Where(x => x.Id == id));
+        if (comment == null)
+        {
+            throw new EntityNotFoundException(typeof(Comment), id);
+        }
+
+        return comment;
     }
 
     protected override Task<Comment> MapToEntityAsync(CreateUpdateCommentDto createInput)

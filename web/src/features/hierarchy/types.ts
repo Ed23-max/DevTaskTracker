@@ -143,7 +143,7 @@ export interface ActivityLogDto {
   timestamp: string;
 }
 
-/** ABP user lookup record (from /api/identity/users/lookup/search). */
+/** user directory record (from /api/app/user-directory). */
 export interface UserLookup {
   id: string;
   userName: string;

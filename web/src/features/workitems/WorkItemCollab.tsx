@@ -421,9 +421,12 @@ const DEFAULT_LABEL_COLOR = '#6366f1';
 export function LabelsTab({ workItem }: { workItem: WorkItemDto }) {
   const { hasPermission } = useAuth();
   const canManage = hasPermission('DevTracker.Collaboration.Labels.Manage');
+  // Only fetch labels if the user can view them, so roles without label access
+  // don't hit a 403 error state on a work item they legitimately opened.
+  const canView = canManage || hasPermission('DevTracker.Collaboration.Labels');
 
-  const projectLabels = useProjectLabels(workItem.projectId);
-  const assigned = useWorkItemLabels(workItem.id);
+  const projectLabels = useProjectLabels(workItem.projectId, canView);
+  const assigned = useWorkItemLabels(workItem.id, canView);
   const assign = useAssignLabel(workItem.id);
   const unassign = useUnassignLabel(workItem.id);
   const save = useSaveLabel(workItem.projectId);

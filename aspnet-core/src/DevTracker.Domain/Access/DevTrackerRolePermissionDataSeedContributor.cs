@@ -124,6 +124,7 @@ public class DevTrackerRolePermissionDataSeedContributor : IDataSeedContributor,
                 .Concat(Under($"{C}.Attachments"))
                 .Concat(Under($"{C}.TimeLogs"))
                 .Concat(Under($"{C}.Checklists"))
+                .Concat(Under($"{C}.Labels"))
                 .Concat(Under($"{C}.Links"))
                 .Concat(Under($"{C}.Watchers"))
                 .Concat(new[] { $"{C}.Activity" })
@@ -137,6 +138,7 @@ public class DevTrackerRolePermissionDataSeedContributor : IDataSeedContributor,
                 .Concat(HView("Projects", "Modules"))
                 .Concat(Under($"{C}.Comments"))
                 .Concat(Under($"{C}.Attachments"))
+                .Concat(Under($"{C}.Labels"))
                 .Concat(Under($"{C}.Watchers"))
                 .Concat(Under($"{C}.Links"))
                 .Concat(new[] { $"{C}.Activity" })
@@ -150,6 +152,7 @@ public class DevTrackerRolePermissionDataSeedContributor : IDataSeedContributor,
                 .Concat(Under($"{C}.Comments"))
                 .Concat(Under($"{C}.Attachments"))
                 .Concat(Under($"{C}.Checklists"))
+                .Concat(Under($"{C}.Labels"))
                 .Concat(Under($"{C}.Watchers"))
                 .Concat(new[] { $"{C}.Activity", $"{E}.Dashboards" })
                 .Concat(Under($"{E}.Notifications")),

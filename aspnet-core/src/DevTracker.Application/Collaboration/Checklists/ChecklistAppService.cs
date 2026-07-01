@@ -5,6 +5,7 @@ using DevTracker.Collaboration.Checklists;
 using DevTracker.Permissions;
 using Microsoft.AspNetCore.Authorization;
 using Volo.Abp.Application.Services;
+using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
 
 namespace DevTracker.Collaboration.Checklists;
@@ -39,7 +40,13 @@ public class ChecklistAppService :
     protected override async Task<Checklist> GetEntityByIdAsync(Guid id)
     {
         var query = await Repository.WithDetailsAsync(x => x.Items);
-        return await AsyncExecuter.FirstAsync(query.Where(x => x.Id == id));
+        var checklist = await AsyncExecuter.FirstOrDefaultAsync(query.Where(x => x.Id == id));
+        if (checklist == null)
+        {
+            throw new EntityNotFoundException(typeof(Checklist), id);
+        }
+
+        return checklist;
     }
 
     protected override Task<Checklist> MapToEntityAsync(CreateUpdateChecklistDto createInput)

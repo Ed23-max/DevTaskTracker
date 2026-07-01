@@ -321,7 +321,14 @@ export function WorkItemDrawer({
                         })
                       }
                     >
-                      {STATUS_OPTIONS.map((s) => (
+                      {/* The workflow only permits moving one step at a time or
+                          back to Backlog, so only offer valid next states. */}
+                      {STATUS_OPTIONS.filter(
+                        (s) =>
+                          s === item.status ||
+                          s === WorkItemStatus.Backlog ||
+                          Math.abs(s - item.status) === 1,
+                      ).map((s) => (
                         <option key={s} value={s}>
                           {STATUS_LABELS[s]}
                         </option>
