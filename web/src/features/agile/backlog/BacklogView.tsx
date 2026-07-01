@@ -98,7 +98,7 @@ export function BacklogView({ projectId }: BacklogViewProps) {
   const canEdit = hasPermission(POLICIES.workItemEdit);
 
   const query = useWorkItems(projectId, {
-    status: WorkItemStatus.Backlog,
+    status: WorkItemStatus.Pending,
     maxResultCount: 500,
     sorting: 'order',
   });

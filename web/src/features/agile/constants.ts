@@ -36,32 +36,39 @@ export const POLICIES = {
  * dedicated policy fall back to the general `WorkItems.Move` permission.
  */
 export const MOVE_POLICY_BY_STATUS: Partial<Record<WorkItemStatus, string>> = {
-  [WorkItemStatus.InProgress]: 'DevTracker.Hierarchy.WorkItems.MoveToInProgress',
-  [WorkItemStatus.Review]: 'DevTracker.Hierarchy.WorkItems.MoveToReview',
-  [WorkItemStatus.Testing]: 'DevTracker.Hierarchy.WorkItems.MoveToTesting',
+  [WorkItemStatus.Pending]: 'DevTracker.Hierarchy.WorkItems.MoveToPending',
+  [WorkItemStatus.InDevelopment]: 'DevTracker.Hierarchy.WorkItems.MoveToInDevelopment',
+  [WorkItemStatus.ReadyForTesting]: 'DevTracker.Hierarchy.WorkItems.MoveToReadyForTesting',
+  [WorkItemStatus.InQa]: 'DevTracker.Hierarchy.WorkItems.MoveToInQa',
+  [WorkItemStatus.QaCertified]: 'DevTracker.Hierarchy.WorkItems.MoveToQaCertified',
+  [WorkItemStatus.PoReview]: 'DevTracker.Hierarchy.WorkItems.MoveToPoReview',
+  [WorkItemStatus.ReadyForProduction]: 'DevTracker.Hierarchy.WorkItems.MoveToReadyForProduction',
   [WorkItemStatus.Done]: 'DevTracker.Hierarchy.WorkItems.MoveToDone',
-  [WorkItemStatus.Released]: 'DevTracker.Hierarchy.WorkItems.MoveToReleased',
 };
 
 /** Ordered columns rendered by the board (all WorkItemStatus values). */
 export const STATUS_COLUMNS: { status: WorkItemStatus; label: string }[] = [
-  { status: WorkItemStatus.Backlog, label: 'Backlog' },
-  { status: WorkItemStatus.Todo, label: 'To Do' },
-  { status: WorkItemStatus.InProgress, label: 'In Progress' },
-  { status: WorkItemStatus.Review, label: 'Review' },
-  { status: WorkItemStatus.Testing, label: 'Testing' },
+  { status: WorkItemStatus.Assigned, label: 'Assigned' },
+  { status: WorkItemStatus.Pending, label: 'Pending' },
+  { status: WorkItemStatus.InDevelopment, label: 'In Development' },
+  { status: WorkItemStatus.ReadyForTesting, label: 'Ready for Testing' },
+  { status: WorkItemStatus.InQa, label: 'In QA' },
+  { status: WorkItemStatus.QaCertified, label: 'QA Certified' },
+  { status: WorkItemStatus.PoReview, label: 'PO Review' },
+  { status: WorkItemStatus.ReadyForProduction, label: 'Ready for Production' },
   { status: WorkItemStatus.Done, label: 'Done' },
-  { status: WorkItemStatus.Released, label: 'Released' },
 ];
 
 export const STATUS_LABELS: Record<WorkItemStatus, string> = {
-  [WorkItemStatus.Backlog]: 'Backlog',
-  [WorkItemStatus.Todo]: 'To Do',
-  [WorkItemStatus.InProgress]: 'In Progress',
-  [WorkItemStatus.Review]: 'Review',
-  [WorkItemStatus.Testing]: 'Testing',
+  [WorkItemStatus.Assigned]: 'Assigned',
+  [WorkItemStatus.Pending]: 'Pending',
+  [WorkItemStatus.InDevelopment]: 'In Development',
+  [WorkItemStatus.ReadyForTesting]: 'Ready for Testing',
+  [WorkItemStatus.InQa]: 'In QA',
+  [WorkItemStatus.QaCertified]: 'QA Certified',
+  [WorkItemStatus.PoReview]: 'PO Review',
+  [WorkItemStatus.ReadyForProduction]: 'Ready for Production',
   [WorkItemStatus.Done]: 'Done',
-  [WorkItemStatus.Released]: 'Released',
 };
 
 export const TYPE_LABELS: Record<WorkItemType, string> = {

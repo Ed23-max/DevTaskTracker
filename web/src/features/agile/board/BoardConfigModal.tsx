@@ -155,7 +155,7 @@ export function BoardConfigModal({
               onClick={() =>
                 append({
                   name: '',
-                  mappedStatus: String(WorkItemStatus.Backlog),
+                  mappedStatus: String(WorkItemStatus.Assigned),
                   wipLimit: '0',
                 })
               }

@@ -9,33 +9,39 @@ import {
 type BadgeVariant = 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'outline';
 
 export const STATUS_LABELS: Record<WorkItemStatus, string> = {
-  [WorkItemStatus.Backlog]: 'Backlog',
-  [WorkItemStatus.Todo]: 'To Do',
-  [WorkItemStatus.InProgress]: 'In Progress',
-  [WorkItemStatus.Review]: 'Review',
-  [WorkItemStatus.Testing]: 'Testing',
+  [WorkItemStatus.Assigned]: 'Assigned',
+  [WorkItemStatus.Pending]: 'Pending',
+  [WorkItemStatus.InDevelopment]: 'In Development',
+  [WorkItemStatus.ReadyForTesting]: 'Ready for Testing',
+  [WorkItemStatus.InQa]: 'In QA',
+  [WorkItemStatus.QaCertified]: 'QA Certified',
+  [WorkItemStatus.PoReview]: 'PO Review',
+  [WorkItemStatus.ReadyForProduction]: 'Ready for Production',
   [WorkItemStatus.Done]: 'Done',
-  [WorkItemStatus.Released]: 'Released',
 };
 
 export const STATUS_VARIANTS: Record<WorkItemStatus, BadgeVariant> = {
-  [WorkItemStatus.Backlog]: 'default',
-  [WorkItemStatus.Todo]: 'outline',
-  [WorkItemStatus.InProgress]: 'primary',
-  [WorkItemStatus.Review]: 'warning',
-  [WorkItemStatus.Testing]: 'warning',
+  [WorkItemStatus.Assigned]: 'outline',
+  [WorkItemStatus.Pending]: 'default',
+  [WorkItemStatus.InDevelopment]: 'primary',
+  [WorkItemStatus.ReadyForTesting]: 'warning',
+  [WorkItemStatus.InQa]: 'warning',
+  [WorkItemStatus.QaCertified]: 'primary',
+  [WorkItemStatus.PoReview]: 'warning',
+  [WorkItemStatus.ReadyForProduction]: 'success',
   [WorkItemStatus.Done]: 'success',
-  [WorkItemStatus.Released]: 'success',
 };
 
 export const STATUS_OPTIONS: WorkItemStatus[] = [
-  WorkItemStatus.Backlog,
-  WorkItemStatus.Todo,
-  WorkItemStatus.InProgress,
-  WorkItemStatus.Review,
-  WorkItemStatus.Testing,
+  WorkItemStatus.Assigned,
+  WorkItemStatus.Pending,
+  WorkItemStatus.InDevelopment,
+  WorkItemStatus.ReadyForTesting,
+  WorkItemStatus.InQa,
+  WorkItemStatus.QaCertified,
+  WorkItemStatus.PoReview,
+  WorkItemStatus.ReadyForProduction,
   WorkItemStatus.Done,
-  WorkItemStatus.Released,
 ];
 
 export const TYPE_LABELS: Record<WorkItemType, string> = {

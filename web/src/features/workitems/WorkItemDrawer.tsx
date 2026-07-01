@@ -326,7 +326,7 @@ export function WorkItemDrawer({
                       {STATUS_OPTIONS.filter(
                         (s) =>
                           s === item.status ||
-                          s === WorkItemStatus.Backlog ||
+                          s === WorkItemStatus.InDevelopment ||
                           Math.abs(s - item.status) === 1,
                       ).map((s) => (
                         <option key={s} value={s}>

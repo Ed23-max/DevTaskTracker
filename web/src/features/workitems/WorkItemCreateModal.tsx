@@ -101,7 +101,7 @@ export function WorkItemCreateModal({
           acceptanceCriteria: values.acceptanceCriteria || null,
           type: Number(values.type),
           priority: Number(values.priority),
-          status: WorkItemStatus.Backlog,
+          status: WorkItemStatus.Assigned,
           severity: WorkItemSeverity.None,
           order: 0,
         },

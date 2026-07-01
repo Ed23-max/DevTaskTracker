@@ -1,13 +1,15 @@
 /** Work item + collaboration domain types, mirrored from web/swagger.json. */
 
 export enum WorkItemStatus {
-  Backlog = 0,
-  Todo = 1,
-  InProgress = 2,
-  Review = 3,
-  Testing = 4,
-  Done = 5,
-  Released = 6,
+  Assigned = 0,
+  Pending = 1,
+  InDevelopment = 2,
+  ReadyForTesting = 3,
+  InQa = 4,
+  QaCertified = 5,
+  PoReview = 6,
+  ReadyForProduction = 7,
+  Done = 8,
 }
 
 export enum WorkItemType {

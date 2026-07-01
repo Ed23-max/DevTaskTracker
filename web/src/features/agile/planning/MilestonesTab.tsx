@@ -44,7 +44,7 @@ function milestoneProgress(milestoneId: string, workItems: WorkItemDto[]) {
   const associated = workItems.filter((w) => w.milestoneId === milestoneId);
   if (associated.length === 0) return { total: 0, done: 0, pct: 0 };
   const done = associated.filter(
-    (w) => w.status === WorkItemStatus.Done || w.status === WorkItemStatus.Released,
+    (w) => w.status === WorkItemStatus.Done,
   ).length;
   return {
     total: associated.length,
