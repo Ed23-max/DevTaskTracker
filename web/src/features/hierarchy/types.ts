@@ -47,36 +47,11 @@ export interface CreateUpdateWorkspaceDto {
   completedDate?: string | null;
 }
 
-export interface CompanyDto extends AuditedEntity {
-  title: string | null;
-  description: string | null;
-  ownerId: string | null;
-  workspaceId: string;
-  status: ContainerStatus;
-  industry: string | null;
-  startDate: string | null;
-  dueDate: string | null;
-  completedDate: string | null;
-}
-
-export interface CreateUpdateCompanyDto {
-  workspaceId: string;
-  title: string;
-  description?: string | null;
-  ownerId?: string | null;
-  status: ContainerStatus;
-  industry?: string | null;
-  startDate?: string | null;
-  dueDate?: string | null;
-  completedDate?: string | null;
-}
-
 export interface ProjectDto extends AuditedEntity {
   title: string | null;
   description: string | null;
   ownerId: string | null;
   workspaceId: string;
-  companyId: string;
   status: ContainerStatus;
   key: string | null;
   color: string | null;
@@ -87,7 +62,6 @@ export interface ProjectDto extends AuditedEntity {
 
 export interface CreateUpdateProjectDto {
   workspaceId: string;
-  companyId: string;
   title: string;
   description?: string | null;
   ownerId?: string | null;

@@ -31,7 +31,6 @@ public class ProjectAppService
         var query = await base.CreateFilteredQueryAsync(input);
         return query
             .WhereIf(input.WorkspaceId.HasValue, x => x.WorkspaceId == input.WorkspaceId!.Value)
-            .WhereIf(input.CompanyId.HasValue, x => x.CompanyId == input.CompanyId!.Value)
             .WhereIf(input.Status.HasValue, x => x.Status == input.Status!.Value)
             .WhereIf(
                 !input.Filter.IsNullOrWhiteSpace(),

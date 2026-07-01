@@ -74,7 +74,6 @@ export interface ProjectDto {
   description: string | null;
   ownerId: string | null;
   workspaceId: string;
-  companyId: string;
   status: number;
   key: string | null;
   color: string | null;

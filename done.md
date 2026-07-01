@@ -18,7 +18,7 @@ integration + verification pass.
 ## Audit findings — resolution map
 
 ### 🔴 Critical
-- **C1 — Companies unreachable, blocking project creation.** Added full Company management (`useSaveCompany`/`useDeleteCompany`, `CompanyModal`, `CompaniesPanel`) surfaced in the new **Workspace Detail → Companies** tab; ProjectModal's "no companies" hint now links there. Create-a-project in a fresh workspace works end-to-end.
+- **C1 — Companies unreachable, blocking project creation.** *Superseded:* the Company level was subsequently **removed entirely** at the owner's request (hierarchy is now Workspace → Project → Process → Module → WorkItem). Projects are created directly under a workspace with no company required — the original blocker is gone by construction. (Company entity, table `AppCompanies`, `Project.CompanyId`, the `Companies` permission group, and all company UI were deleted; migration `Remove_Company`.)
 - **C2 — Decorative notification bell.** Replaced with a real `NotificationBell` (live unread count polled every 30s, dropdown of recent notifications, per-item + mark-all read, click-through navigation) backed by `NotificationAppService`. Added a full `/notifications` history page with category tabs.
 
 ### 🟠 High

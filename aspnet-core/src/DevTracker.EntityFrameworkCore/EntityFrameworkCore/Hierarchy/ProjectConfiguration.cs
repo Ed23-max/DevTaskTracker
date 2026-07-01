@@ -16,9 +16,8 @@ public class ProjectConfiguration : IEntityTypeConfiguration<Project>
         b.Property(x => x.Color).HasMaxLength(DevTrackerFieldLengths.ColorMax);
 
         b.HasIndex(x => x.WorkspaceId);
-        b.HasIndex(x => x.CompanyId);
         b.HasIndex(x => x.Status);
         b.HasIndex(x => x.OwnerId);
-        b.HasIndex(x => new { x.CompanyId, x.Key }).IsUnique();
+        b.HasIndex(x => new { x.WorkspaceId, x.Key }).IsUnique();
     }
 }

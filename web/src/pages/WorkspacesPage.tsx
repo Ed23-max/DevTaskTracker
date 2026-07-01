@@ -69,7 +69,7 @@ export function WorkspacesPage() {
     <div>
       <PageHeader
         title="Workspaces"
-        description="Organize teams, companies, and projects into isolated workspaces."
+        description="Organize teams and projects into isolated workspaces."
         actions={
           canCreate && (
             <Button onClick={openCreate}>

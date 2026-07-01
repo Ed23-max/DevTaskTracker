@@ -6,22 +6,19 @@ using Volo.Abp;
 namespace DevTracker.Hierarchy;
 
 /// <summary>
-/// A project belonging to a <see cref="Company"/> within a <see cref="Workspace"/>.
-/// Carries a short uppercase <see cref="Key"/> (e.g. "DEV") that is unique per company
-/// and is used to prefix work-item external codes.
+/// A project within a <see cref="Workspace"/>. Carries a short uppercase
+/// <see cref="Key"/> (e.g. "DEV") that is unique per workspace and is used to
+/// prefix work-item external codes.
 /// </summary>
 public class Project : DevTrackerAggregateRoot
 {
     /// <summary>Owning workspace id.</summary>
     public virtual Guid WorkspaceId { get; protected set; }
 
-    /// <summary>Owning company id.</summary>
-    public virtual Guid CompanyId { get; protected set; }
-
     /// <summary>Lifecycle status of the project.</summary>
     public virtual ContainerStatus Status { get; protected set; }
 
-    /// <summary>Short uppercase code, unique per company.</summary>
+    /// <summary>Short uppercase code, unique per workspace.</summary>
     public virtual string Key { get; protected set; } = string.Empty;
 
     /// <summary>Optional display colour (hex or token).</summary>
@@ -40,7 +37,6 @@ public class Project : DevTrackerAggregateRoot
     public Project(
         Guid id,
         Guid workspaceId,
-        Guid companyId,
         string title,
         string key,
         ContainerStatus status = ContainerStatus.Planning,
@@ -48,7 +44,6 @@ public class Project : DevTrackerAggregateRoot
         : base(id)
     {
         WorkspaceId = workspaceId;
-        CompanyId = companyId;
         SetTitle(title);
         SetKey(key);
         Status = status;

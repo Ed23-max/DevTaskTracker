@@ -8,7 +8,7 @@ using Volo.Abp.Guids;
 namespace DevTracker.Hierarchy;
 
 /// <summary>
-/// Seeds a single demonstration hierarchy (Workspace → Company → Project → Process →
+/// Seeds a single demonstration hierarchy (Workspace → Project → Process →
 /// Module → a few WorkItems) so the API has meaningful data on first run. Idempotent:
 /// it does nothing if any workspace already exists. Never seeds users, roles or
 /// permission grants.
@@ -16,7 +16,6 @@ namespace DevTracker.Hierarchy;
 public class HierarchyDemoDataSeedContributor : IDataSeedContributor, ITransientDependency
 {
     private readonly IRepository<Workspace, System.Guid> _workspaceRepository;
-    private readonly IRepository<Company, System.Guid> _companyRepository;
     private readonly IRepository<Project, System.Guid> _projectRepository;
     private readonly IRepository<Process, System.Guid> _processRepository;
     private readonly IRepository<Module, System.Guid> _moduleRepository;
@@ -25,7 +24,6 @@ public class HierarchyDemoDataSeedContributor : IDataSeedContributor, ITransient
 
     public HierarchyDemoDataSeedContributor(
         IRepository<Workspace, System.Guid> workspaceRepository,
-        IRepository<Company, System.Guid> companyRepository,
         IRepository<Project, System.Guid> projectRepository,
         IRepository<Process, System.Guid> processRepository,
         IRepository<Module, System.Guid> moduleRepository,
@@ -33,7 +31,6 @@ public class HierarchyDemoDataSeedContributor : IDataSeedContributor, ITransient
         IGuidGenerator guidGenerator)
     {
         _workspaceRepository = workspaceRepository;
-        _companyRepository = companyRepository;
         _projectRepository = projectRepository;
         _processRepository = processRepository;
         _moduleRepository = moduleRepository;
@@ -56,18 +53,9 @@ public class HierarchyDemoDataSeedContributor : IDataSeedContributor, ITransient
             "#2563eb");
         await _workspaceRepository.InsertAsync(workspace, autoSave: true);
 
-        var company = new Company(
-            _guidGenerator.Create(),
-            workspace.Id,
-            "Acme Corporation",
-            ContainerStatus.Active,
-            "Software");
-        await _companyRepository.InsertAsync(company, autoSave: true);
-
         var project = new Project(
             _guidGenerator.Create(),
             workspace.Id,
-            company.Id,
             "DevTracker Platform",
             "DEV",
             ContainerStatus.Active,

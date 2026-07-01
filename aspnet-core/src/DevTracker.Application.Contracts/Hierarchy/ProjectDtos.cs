@@ -11,7 +11,6 @@ public class ProjectDto : FullAuditedEntityDto<Guid>
     public string? Description { get; set; }
     public Guid? OwnerId { get; set; }
     public Guid WorkspaceId { get; set; }
-    public Guid CompanyId { get; set; }
     public ContainerStatus Status { get; set; }
     public string Key { get; set; } = string.Empty;
     public string? Color { get; set; }
@@ -24,9 +23,6 @@ public class CreateUpdateProjectDto
 {
     [Required]
     public Guid WorkspaceId { get; set; }
-
-    [Required]
-    public Guid CompanyId { get; set; }
 
     [Required]
     [StringLength(DevTrackerFieldLengths.TitleMax)]
@@ -54,7 +50,6 @@ public class CreateUpdateProjectDto
 public class GetProjectListInput : PagedAndSortedResultRequestDto
 {
     public Guid? WorkspaceId { get; set; }
-    public Guid? CompanyId { get; set; }
     public ContainerStatus? Status { get; set; }
     public string? Filter { get; set; }
 }

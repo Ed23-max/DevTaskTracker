@@ -26,7 +26,6 @@ public static class DevTrackerFieldLengths
 public static class DevTrackerEntityTypes
 {
     public const string Workspace = "Workspace";
-    public const string Company = "Company";
     public const string Project = "Project";
     public const string Process = "Process";
     public const string Module = "Module";

@@ -59,7 +59,6 @@ public class DevTrackerDbContext :
 
     // Hierarchy
     public DbSet<DevTracker.Hierarchy.Workspace> Workspaces { get; set; } = null!;
-    public DbSet<DevTracker.Hierarchy.Company> Companies { get; set; } = null!;
     public DbSet<DevTracker.Hierarchy.Project> Projects { get; set; } = null!;
     public DbSet<DevTracker.Hierarchy.Process> Processes { get; set; } = null!;
     public DbSet<DevTracker.Hierarchy.Module> Modules { get; set; } = null!;

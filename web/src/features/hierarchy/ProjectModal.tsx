@@ -1,11 +1,10 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { Controller, useForm } from 'react-hook-form';
-import { AlertCircle, ExternalLink } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { Button, Input, Modal } from '@/components/ui';
 import { UserPicker } from '@/features/common';
 import { Field, Select, Textarea } from './form-controls';
-import { useCompanies, useSaveProject, useWorkspaces } from './hooks';
+import { useSaveProject, useWorkspaces } from './hooks';
 import {
   CONTAINER_STATUS_LABELS,
   CONTAINER_STATUS_OPTIONS,
@@ -17,7 +16,6 @@ interface FormValues {
   title: string;
   key: string;
   workspaceId: string;
-  companyId: string;
   description: string;
   color: string;
   status: ContainerStatus;
@@ -49,7 +47,6 @@ export function ProjectModal({
       title: '',
       key: '',
       workspaceId: '',
-      companyId: '',
       description: '',
       color: '#0ea5e9',
       status: ContainerStatus.Active,
@@ -57,16 +54,12 @@ export function ProjectModal({
     },
   });
 
-  const selectedWorkspaceId = watch('workspaceId');
-  const companies = useCompanies(selectedWorkspaceId || undefined);
-
   useEffect(() => {
     if (!open) return;
     reset({
       title: project?.title ?? '',
       key: project?.key ?? '',
       workspaceId: project?.workspaceId ?? defaultWorkspaceId ?? '',
-      companyId: project?.companyId ?? '',
       description: project?.description ?? '',
       color: project?.color ?? '#0ea5e9',
       status: project?.status ?? ContainerStatus.Active,
@@ -80,7 +73,6 @@ export function ProjectModal({
         id: project?.id,
         dto: {
           workspaceId: values.workspaceId,
-          companyId: values.companyId,
           title: values.title,
           key: values.key.toUpperCase(),
           description: values.description || null,
@@ -93,14 +85,12 @@ export function ProjectModal({
     );
   });
 
-  const companyList = companies.data?.items ?? [];
-
   return (
     <Modal
       open={open}
       onClose={onClose}
       title={project ? 'Edit project' : 'New project'}
-      description="Projects live inside a workspace and belong to a company."
+      description="Projects live inside a workspace."
     >
       <form onSubmit={onSubmit} className="space-y-4 p-5">
         <div className="grid grid-cols-3 gap-4">
@@ -132,60 +122,24 @@ export function ProjectModal({
           </Field>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <Field
-            label="Workspace"
-            htmlFor="pr-ws"
-            required
-            error={errors.workspaceId?.message}
+        <Field
+          label="Workspace"
+          htmlFor="pr-ws"
+          required
+          error={errors.workspaceId?.message}
+        >
+          <Select
+            id="pr-ws"
+            {...register('workspaceId', { required: 'Select a workspace' })}
           >
-            <Select
-              id="pr-ws"
-              {...register('workspaceId', { required: 'Select a workspace' })}
-            >
-              <option value="">Select workspace…</option>
-              {(workspaces.data?.items ?? []).map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.title}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field
-            label="Company"
-            htmlFor="pr-co"
-            required
-            error={errors.companyId?.message}
-          >
-            <Select
-              id="pr-co"
-              disabled={!selectedWorkspaceId}
-              {...register('companyId', { required: 'Select a company' })}
-            >
-              <option value="">
-                {selectedWorkspaceId ? 'Select company…' : 'Pick a workspace first'}
+            <option value="">Select workspace…</option>
+            {(workspaces.data?.items ?? []).map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.title}
               </option>
-              {companyList.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
-
-        {selectedWorkspaceId && companyList.length === 0 && !companies.isLoading && (
-          <p className="flex items-center gap-1.5 text-xs text-warning">
-            This workspace has no companies yet.
-            <Link
-              to={`/workspaces/${selectedWorkspaceId}?tab=Companies`}
-              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-              onClick={onClose}
-            >
-              Create one in the Companies tab <ExternalLink className="h-3 w-3" />
-            </Link>
-          </p>
-        )}
+            ))}
+          </Select>
+        </Field>
 
         <div className="grid grid-cols-2 gap-4">
           <Field label="Status" htmlFor="pr-status">

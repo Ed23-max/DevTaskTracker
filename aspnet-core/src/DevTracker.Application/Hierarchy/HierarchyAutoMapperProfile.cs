@@ -17,10 +17,6 @@ public class HierarchyAutoMapperProfile : Profile
         CreateMap<CreateUpdateWorkspaceDto, Workspace>(MemberList.Source)
             .DisableCtorValidation();
 
-        CreateMap<Company, CompanyDto>();
-        CreateMap<CreateUpdateCompanyDto, Company>(MemberList.Source)
-            .DisableCtorValidation();
-
         CreateMap<Project, ProjectDto>();
         CreateMap<CreateUpdateProjectDto, Project>(MemberList.Source)
             .ForMember(x => x.Key, opt => opt.MapFrom(src => src.Key.Trim().ToUpperInvariant()))

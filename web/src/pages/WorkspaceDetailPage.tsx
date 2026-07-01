@@ -30,7 +30,6 @@ import {
 import { cn } from '@/lib/utils';
 import { UserPicker, toastError, toastSuccess } from '@/features/common';
 import { useAuth } from '@/features/auth/auth-context';
-import { CompaniesPanel } from '@/features/company/CompaniesPanel';
 import { ProjectModal } from '@/features/hierarchy/ProjectModal';
 import { WorkspaceModal } from '@/features/hierarchy/WorkspaceModal';
 import { Field, Select } from '@/features/hierarchy/form-controls';
@@ -56,7 +55,7 @@ import {
 } from '@/features/hierarchy/types';
 
 const RESOURCE_TYPE = 'Workspace';
-const TABS = ['Companies', 'Projects', 'Members', 'Activity', 'Settings'] as const;
+const TABS = ['Projects', 'Members', 'Activity', 'Settings'] as const;
 type Tab = (typeof TABS)[number];
 
 export function WorkspaceDetailPage() {
@@ -64,8 +63,8 @@ export function WorkspaceDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const workspace = useWorkspace(id);
 
-  const initialTab = (searchParams.get('tab') as Tab) || 'Companies';
-  const tab: Tab = TABS.includes(initialTab) ? initialTab : 'Companies';
+  const initialTab = (searchParams.get('tab') as Tab) || 'Projects';
+  const tab: Tab = TABS.includes(initialTab) ? initialTab : 'Projects';
   const setTab = (t: Tab) => setSearchParams({ tab: t }, { replace: true });
 
   if (workspace.isLoading) {
@@ -139,7 +138,6 @@ export function WorkspaceDetailPage() {
         ))}
       </div>
 
-      {tab === 'Companies' && <CompaniesPanel workspaceId={id} />}
       {tab === 'Projects' && <ProjectsTab workspaceId={id} />}
       {tab === 'Members' && <MembersTab workspaceId={id} />}
       {tab === 'Activity' && <ActivityTab workspaceId={id} />}
@@ -547,7 +545,7 @@ function SettingsTab({ workspace }: { workspace: WorkspaceDto }) {
   function handleDelete() {
     if (
       window.confirm(
-        `Delete workspace "${workspace.title}"? This cannot be undone and removes its companies and projects.`,
+        `Delete workspace "${workspace.title}"? This cannot be undone and removes its projects.`,
       )
     ) {
       del.mutate(workspace.id, {

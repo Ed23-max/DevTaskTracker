@@ -1,8 +1,8 @@
 namespace DevTracker.Permissions;
 
 /// <summary>
-/// Permission names for the Hierarchy bounded context (Workspaces → Companies →
-/// Projects → Processes → Modules → WorkItems). Each level exposes the full action
+/// Permission names for the Hierarchy bounded context (Workspaces → Projects →
+/// Processes → Modules → WorkItems). Each level exposes the full action
 /// matrix; WorkItems additionally expose workflow-move permissions.
 /// </summary>
 public static class HierarchyPermissions
@@ -12,22 +12,6 @@ public static class HierarchyPermissions
     public static class Workspaces
     {
         public const string Default = GroupName + ".Workspaces";
-        public const string Create = Default + ".Create";
-        public const string Update = Default + ".Update";
-        public const string Delete = Default + ".Delete";
-        public const string Assign = Default + ".Assign";
-        public const string Approve = Default + ".Approve";
-        public const string Reject = Default + ".Reject";
-        public const string Archive = Default + ".Archive";
-        public const string Restore = Default + ".Restore";
-        public const string Export = Default + ".Export";
-        public const string Import = Default + ".Import";
-        public const string ManagePermissions = Default + ".ManagePermissions";
-    }
-
-    public static class Companies
-    {
-        public const string Default = GroupName + ".Companies";
         public const string Create = Default + ".Create";
         public const string Update = Default + ".Update";
         public const string Delete = Default + ".Delete";

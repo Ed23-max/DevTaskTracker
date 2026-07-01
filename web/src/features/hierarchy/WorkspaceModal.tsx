@@ -94,7 +94,7 @@ export function WorkspaceModal({
       open={open}
       onClose={onClose}
       title={workspace ? 'Edit workspace' : 'New workspace'}
-      description="Workspaces group related companies and projects."
+      description="Workspaces group related projects."
     >
       <form onSubmit={onSubmit} className="space-y-4 p-5">
         <Field label="Title" htmlFor="ws-title" required error={errors.title?.message}>

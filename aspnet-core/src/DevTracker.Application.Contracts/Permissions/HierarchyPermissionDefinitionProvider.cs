@@ -18,7 +18,6 @@ public class HierarchyPermissionDefinitionProvider : PermissionDefinitionProvide
             L("Permission:DevTracker.Hierarchy"));
 
         DefineContainerLevel(group, HierarchyPermissions.Workspaces.Default);
-        DefineContainerLevel(group, HierarchyPermissions.Companies.Default);
         DefineContainerLevel(group, HierarchyPermissions.Projects.Default);
         DefineContainerLevel(group, HierarchyPermissions.Processes.Default);
         DefineContainerLevel(group, HierarchyPermissions.Modules.Default);

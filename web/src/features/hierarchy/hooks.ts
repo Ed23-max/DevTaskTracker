@@ -6,9 +6,7 @@ import {
 import { useApi } from '@/lib/useApi';
 import type {
   ActivityLogDto,
-  CompanyDto,
   ContainerStatus,
-  CreateUpdateCompanyDto,
   CreateUpdateModuleDto,
   CreateUpdateProcessDto,
   CreateUpdateProjectDto,
@@ -77,66 +75,10 @@ export function useDeleteWorkspace() {
   });
 }
 
-// --- Companies ---------------------------------------------------------------
-
-export function useCompanies(workspaceId?: string) {
-  const api = useApi();
-  return useQuery({
-    queryKey: ['companies', workspaceId ?? 'all'],
-    queryFn: () =>
-      api.get<PagedResult<CompanyDto>>('/app/company', {
-        params: {
-          WorkspaceId: workspaceId || undefined,
-          MaxResultCount: MAX,
-          Sorting: 'title',
-        },
-      }),
-  });
-}
-
-/**
- * Returns a predicate that reports whether a company title is already taken
- * within a workspace (case-insensitive), derived from the loaded company list.
- * Used to guard against duplicate company names before saving.
- */
-export function useCompanyExists(workspaceId?: string) {
-  const { data } = useCompanies(workspaceId);
-  const items = data?.items ?? [];
-  return (title: string, ignoreId?: string) => {
-    const needle = title.trim().toLowerCase();
-    if (!needle) return false;
-    return items.some(
-      (c) => c.id !== ignoreId && (c.title ?? '').trim().toLowerCase() === needle,
-    );
-  };
-}
-
-export function useSaveCompany() {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, dto }: { id?: string; dto: CreateUpdateCompanyDto }) =>
-      id
-        ? api.put<CompanyDto>(`/app/company/${id}`, dto)
-        : api.post<CompanyDto>('/app/company', dto),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['companies'] }),
-  });
-}
-
-export function useDeleteCompany() {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => api.delete(`/app/company/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['companies'] }),
-  });
-}
-
 // --- Projects ----------------------------------------------------------------
 
 export interface ProjectFilters {
   workspaceId?: string;
-  companyId?: string;
   status?: ContainerStatus;
   filter?: string;
 }
@@ -149,7 +91,6 @@ export function useProjects(filters: ProjectFilters = {}) {
       api.get<PagedResult<ProjectDto>>('/app/project', {
         params: {
           WorkspaceId: filters.workspaceId || undefined,
-          CompanyId: filters.companyId || undefined,
           Status: filters.status,
           Filter: filters.filter || undefined,
           MaxResultCount: MAX,

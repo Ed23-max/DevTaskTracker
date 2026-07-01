@@ -78,8 +78,8 @@ public class DevTrackerRolePermissionDataSeedContributor : IDataSeedContributor,
             [DevTrackerRoles.Executive] = viewRoots.Concat(new[] { $"{E}.Standups.ViewAll" }),
 
             // Owns delivery scope: create/plan everything except system administration.
-            [DevTrackerRoles.ProductOwner] = HierarchyManageBut("Workspaces", "Companies")
-                .Concat(HView("Workspaces", "Companies"))
+            [DevTrackerRoles.ProductOwner] = HierarchyManageBut("Workspaces")
+                .Concat(HView("Workspaces"))
                 .Concat(Under(AG))
                 .Concat(Under(C))
                 .Concat(new[] { $"{E}.Standups", $"{E}.Standups.ViewAll", $"{E}.Dashboards", $"{E}.Analytics" })
@@ -94,7 +94,7 @@ public class DevTrackerRolePermissionDataSeedContributor : IDataSeedContributor,
                 .Concat(Under($"{H}.Processes"))
                 .Concat(Under($"{H}.Modules"))
                 .Concat(WorkItems("", "Create", "Update", "Assign", "Approve", "Archive", "Restore"))
-                .Concat(HView("Workspaces", "Companies"))
+                .Concat(HView("Workspaces"))
                 .Concat(Under(AG))
                 .Concat(Under($"{O}.ProjectMemberships"))
                 .Concat(Under($"{O}.Teams"))
