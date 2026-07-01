@@ -38,6 +38,12 @@ export DOTNET_ROOT="$HOME/.dotnet"
 export PATH="$HOME/.dotnet:$HOME/.dotnet/tools:$PATH"
 export ASPNETCORE_ENVIRONMENT="Development"
 
+# Local dev connects to the Docker SQL Server via SQL auth. This env var OVERRIDES
+# appsettings.json (which ships set to Windows Authentication for the Windows /
+# native-SQL-Server target), so the same repo runs on both machines. The DbMigrator
+# and Host inherit this. Override the whole string by exporting DEVTRACKER_DB.
+export ConnectionStrings__Default="${DEVTRACKER_DB:-Server=localhost,1433;Database=DevTracker;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;Encrypt=False}"
+
 # Flags
 DO_BACKEND=1; DO_FRONTEND=1; DO_BUILD=1; DO_MIGRATE=1; FRESH=0
 for arg in "$@"; do
