@@ -15,6 +15,6 @@ public class ProjectMembershipConfiguration : IEntityTypeConfiguration<ProjectMe
 
         b.HasIndex(x => x.ProjectId);
         b.HasIndex(x => x.UserId);
-        b.HasIndex(x => new { x.ProjectId, x.UserId }).IsUnique();
+        b.HasIndex(x => new { x.ProjectId, x.UserId }).IsUnique().HasFilter("[IsDeleted] = 0");
     }
 }

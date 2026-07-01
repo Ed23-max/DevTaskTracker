@@ -194,7 +194,8 @@ namespace DevTracker.Migrations
                     b.HasIndex("ResourceType", "ResourceId");
 
                     b.HasIndex("ResourceType", "ResourceId", "UserId", "ScopeRole")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("AppResourceMembers", (string)null);
                 });
@@ -1522,7 +1523,8 @@ namespace DevTracker.Migrations
                     b.HasIndex("EntityType", "EntityId");
 
                     b.HasIndex("EntityType", "EntityId", "UserId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("AppWatchers", (string)null);
                 });
@@ -1621,7 +1623,8 @@ namespace DevTracker.Migrations
                     b.HasIndex("TargetWorkItemId");
 
                     b.HasIndex("SourceWorkItemId", "TargetWorkItemId", "Type")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("AppWorkItemLinks", (string)null);
                 });
@@ -1888,7 +1891,8 @@ namespace DevTracker.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ProjectId", "UserId", "Date")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("AppStandups", (string)null);
                 });
@@ -2120,7 +2124,8 @@ namespace DevTracker.Migrations
                     b.HasIndex("ProjectId");
 
                     b.HasIndex("Sha")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("WorkItemId");
 
@@ -2415,7 +2420,8 @@ namespace DevTracker.Migrations
                     b.HasIndex("WorkspaceId");
 
                     b.HasIndex("WorkspaceId", "Key")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("AppProjects", (string)null);
                 });
@@ -2796,7 +2802,8 @@ namespace DevTracker.Migrations
                     b.HasIndex("OwnerId");
 
                     b.HasIndex("Slug")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("Status");
 
@@ -2973,7 +2980,8 @@ namespace DevTracker.Migrations
                     b.HasIndex("TeamId");
 
                     b.HasIndex("Token")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("AppInvitations", (string)null);
                 });
@@ -3060,7 +3068,8 @@ namespace DevTracker.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("UserId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("AppMemberProfiles", (string)null);
                 });
@@ -3171,7 +3180,8 @@ namespace DevTracker.Migrations
                     b.HasIndex("UserId");
 
                     b.HasIndex("ProjectId", "UserId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("AppProjectMemberships", (string)null);
                 });

@@ -21,6 +21,6 @@ public class CommitConfiguration : IEntityTypeConfiguration<Commit>
         b.HasIndex(x => x.ProjectId);
         b.HasIndex(x => x.AuthorEmail);
         b.HasIndex(x => x.CommittedAt);
-        b.HasIndex(x => x.Sha).IsUnique();
+        b.HasIndex(x => x.Sha).IsUnique().HasFilter("[IsDeleted] = 0");
     }
 }

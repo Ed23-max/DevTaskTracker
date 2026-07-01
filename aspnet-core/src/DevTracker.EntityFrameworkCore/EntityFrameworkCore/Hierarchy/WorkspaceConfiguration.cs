@@ -15,7 +15,7 @@ public class WorkspaceConfiguration : IEntityTypeConfiguration<Workspace>
         b.Property(x => x.Slug).IsRequired().HasMaxLength(DevTrackerFieldLengths.SlugMax);
         b.Property(x => x.Color).HasMaxLength(DevTrackerFieldLengths.ColorMax);
 
-        b.HasIndex(x => x.Slug).IsUnique();
+        b.HasIndex(x => x.Slug).IsUnique().HasFilter("[IsDeleted] = 0");
         b.HasIndex(x => x.Status);
         b.HasIndex(x => x.OwnerId);
     }

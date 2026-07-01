@@ -10,6 +10,8 @@
     "DevTracker:Hierarchy:002": "A title is required.",
     "DevTracker:Hierarchy:003": "Estimates and time values can't be negative.",
     "DevTracker:Hierarchy:004": "A QA rejection must include feedback explaining what needs fixing.",
+    "DevTracker:Hierarchy:005": "A project with the key \"{Key}\" already exists in this workspace. Pick a different key.",
+    "DevTracker:Hierarchy:006": "A workspace with the slug \"{Slug}\" already exists. Pick a different slug.",
 
     "Setting:Progress.DeveloperCompleteWeight": "Developer-complete partial credit",
     "Setting:Progress.DeveloperCompleteWeight.Description": "The fraction (0..1) of progress credited to a work item that developers report complete but QA has not yet verified. Default 0.5 (~50%). QA-verified work always counts 100%; not-yet-developed work counts 0%.",

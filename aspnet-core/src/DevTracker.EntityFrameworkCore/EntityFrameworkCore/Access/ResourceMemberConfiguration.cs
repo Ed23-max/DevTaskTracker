@@ -22,7 +22,9 @@ public class ResourceMemberConfiguration : IEntityTypeConfiguration<ResourceMemb
         b.HasIndex(x => x.UserId);
 
         // A user holds a given scope-role over a given resource at most once.
+        // Filtered so a soft-deleted grant doesn't block re-granting the same scope.
         b.HasIndex(x => new { x.ResourceType, x.ResourceId, x.UserId, x.ScopeRole })
-            .IsUnique();
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
     }
 }

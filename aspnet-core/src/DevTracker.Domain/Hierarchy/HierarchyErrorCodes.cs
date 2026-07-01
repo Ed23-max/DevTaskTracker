@@ -18,4 +18,10 @@ public static class HierarchyErrorCodes
 
     /// <summary>QA rejection (bug bounce-back) was attempted without a feedback note.</summary>
     public const string QaRejectionRequiresFeedback = "DevTracker:Hierarchy:004";
+
+    /// <summary>A project key was reused within the same workspace.</summary>
+    public const string DuplicateProjectKey = "DevTracker:Hierarchy:005";
+
+    /// <summary>A workspace slug was reused.</summary>
+    public const string DuplicateWorkspaceSlug = "DevTracker:Hierarchy:006";
 }

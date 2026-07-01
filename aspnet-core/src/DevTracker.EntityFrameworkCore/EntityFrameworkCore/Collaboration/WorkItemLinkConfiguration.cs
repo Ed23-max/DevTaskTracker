@@ -12,6 +12,6 @@ public class WorkItemLinkConfiguration : IEntityTypeConfiguration<WorkItemLink>
 
         b.HasIndex(x => x.SourceWorkItemId);
         b.HasIndex(x => x.TargetWorkItemId);
-        b.HasIndex(x => new { x.SourceWorkItemId, x.TargetWorkItemId, x.Type }).IsUnique();
+        b.HasIndex(x => new { x.SourceWorkItemId, x.TargetWorkItemId, x.Type }).IsUnique().HasFilter("[IsDeleted] = 0");
     }
 }

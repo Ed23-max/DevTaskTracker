@@ -17,6 +17,6 @@ public class StandupConfiguration : IEntityTypeConfiguration<Standup>
         b.Property(x => x.Today).HasMaxLength(DevTrackerFieldLengths.DescriptionMax).IsRequired();
         b.Property(x => x.Blockers).HasMaxLength(DevTrackerFieldLengths.DescriptionMax);
 
-        b.HasIndex(x => new { x.ProjectId, x.UserId, x.Date }).IsUnique();
+        b.HasIndex(x => new { x.ProjectId, x.UserId, x.Date }).IsUnique().HasFilter("[IsDeleted] = 0");
     }
 }

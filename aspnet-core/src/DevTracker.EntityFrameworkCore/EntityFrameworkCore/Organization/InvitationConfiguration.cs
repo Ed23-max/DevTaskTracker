@@ -14,7 +14,7 @@ public class InvitationConfiguration : IEntityTypeConfiguration<Invitation>
         b.Property(x => x.Token).IsRequired().HasMaxLength(DevTrackerFieldLengths.SlugMax);
         b.Property(x => x.Status).HasConversion<byte>();
 
-        b.HasIndex(x => x.Token).IsUnique();
+        b.HasIndex(x => x.Token).IsUnique().HasFilter("[IsDeleted] = 0");
         b.HasIndex(x => x.ProjectId);
         b.HasIndex(x => x.TeamId);
         b.HasIndex(x => x.InvitedUserId);

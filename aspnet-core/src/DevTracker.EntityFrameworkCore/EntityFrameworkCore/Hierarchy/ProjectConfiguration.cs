@@ -18,6 +18,7 @@ public class ProjectConfiguration : IEntityTypeConfiguration<Project>
         b.HasIndex(x => x.WorkspaceId);
         b.HasIndex(x => x.Status);
         b.HasIndex(x => x.OwnerId);
-        b.HasIndex(x => new { x.WorkspaceId, x.Key }).IsUnique();
+        // Filtered so soft-deleted projects don't permanently reserve their key.
+        b.HasIndex(x => new { x.WorkspaceId, x.Key }).IsUnique().HasFilter("[IsDeleted] = 0");
     }
 }

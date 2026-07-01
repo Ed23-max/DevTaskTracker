@@ -35,6 +35,41 @@ public class WorkspaceAppService
         DeletePolicyName = HierarchyPermissions.Workspaces.Delete;
     }
 
+    public override async Task<WorkspaceDto> CreateAsync(CreateUpdateWorkspaceDto input)
+    {
+        await CheckDuplicateSlugAsync(input.Slug);
+        return await base.CreateAsync(input);
+    }
+
+    public override async Task<WorkspaceDto> UpdateAsync(Guid id, CreateUpdateWorkspaceDto input)
+    {
+        await CheckDuplicateSlugAsync(input.Slug, id);
+        return await base.UpdateAsync(id, input);
+    }
+
+    /// <summary>
+    /// Reject a slug already used by another live (non-deleted) workspace, with a clear
+    /// message rather than a generic 500 from the unique index.
+    /// </summary>
+    private async Task CheckDuplicateSlugAsync(string? slug, Guid? excludeId = null)
+    {
+        var normalized = slug?.Trim();
+        if (string.IsNullOrEmpty(normalized))
+        {
+            return;
+        }
+
+        var clash = await Repository.FirstOrDefaultAsync(x =>
+            x.Slug == normalized &&
+            (!excludeId.HasValue || x.Id != excludeId.Value));
+
+        if (clash != null)
+        {
+            throw new BusinessException(HierarchyErrorCodes.DuplicateWorkspaceSlug)
+                .WithData("Slug", normalized);
+        }
+    }
+
     protected override async Task<IQueryable<Workspace>> CreateFilteredQueryAsync(GetWorkspaceListInput input)
     {
         var query = await base.CreateFilteredQueryAsync(input);

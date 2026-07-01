@@ -29,6 +29,43 @@ public class ProjectAppService
         DeletePolicyName = HierarchyPermissions.Projects.Delete;
     }
 
+    public override async Task<ProjectDto> CreateAsync(CreateUpdateProjectDto input)
+    {
+        await CheckDuplicateKeyAsync(input.WorkspaceId, input.Key);
+        return await base.CreateAsync(input);
+    }
+
+    public override async Task<ProjectDto> UpdateAsync(Guid id, CreateUpdateProjectDto input)
+    {
+        await CheckDuplicateKeyAsync(input.WorkspaceId, input.Key, id);
+        return await base.UpdateAsync(id, input);
+    }
+
+    /// <summary>
+    /// Reject a project key that's already used by another live (non-deleted) project in
+    /// the same workspace, with a clear message — rather than letting it hit the unique
+    /// index and surface as a generic 500. The DB index is the source of truth; this is UX.
+    /// </summary>
+    private async Task CheckDuplicateKeyAsync(Guid workspaceId, string? key, Guid? excludeId = null)
+    {
+        var normalized = key?.Trim().ToUpperInvariant();
+        if (string.IsNullOrEmpty(normalized))
+        {
+            return;
+        }
+
+        var clash = await Repository.FirstOrDefaultAsync(x =>
+            x.WorkspaceId == workspaceId &&
+            x.Key == normalized &&
+            (!excludeId.HasValue || x.Id != excludeId.Value));
+
+        if (clash != null)
+        {
+            throw new BusinessException(HierarchyErrorCodes.DuplicateProjectKey)
+                .WithData("Key", normalized);
+        }
+    }
+
     protected override async Task<IQueryable<Project>> CreateFilteredQueryAsync(GetProjectListInput input)
     {
         var query = await base.CreateFilteredQueryAsync(input);

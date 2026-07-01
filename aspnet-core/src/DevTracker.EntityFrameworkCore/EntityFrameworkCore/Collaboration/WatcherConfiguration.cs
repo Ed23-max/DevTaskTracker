@@ -14,6 +14,6 @@ public class WatcherConfiguration : IEntityTypeConfiguration<Watcher>
 
         b.HasIndex(x => new { x.EntityType, x.EntityId });
         b.HasIndex(x => x.UserId);
-        b.HasIndex(x => new { x.EntityType, x.EntityId, x.UserId }).IsUnique();
+        b.HasIndex(x => new { x.EntityType, x.EntityId, x.UserId }).IsUnique().HasFilter("[IsDeleted] = 0");
     }
 }
