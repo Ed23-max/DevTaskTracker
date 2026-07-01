@@ -1,29 +1,33 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApi } from '@/lib/useApi';
-import type { PagedResult } from './types';
 
-interface MemberProfileLite {
-  userId: string;
-  headline: string | null;
+interface UserLite {
+  id: string;
+  userName: string | null;
+  name: string | null;
+  surname: string | null;
+  email: string | null;
 }
 
 /**
- * Best-effort map of userId -> display headline, sourced from member profiles.
- * Failures are swallowed (the lookup is purely decorative), so standup and
- * report views degrade gracefully to raw identifiers when profiles are hidden.
+ * Map of userId -> display name, sourced from the app user directory (every
+ * authenticated user, not just those with a member profile). Falls back to a
+ * short id only for ids the directory doesn't know. Used across dashboards,
+ * standups, reports and the team-lead view so people show as names, not GUIDs.
  */
 export function useMemberLookup() {
   const api = useApi();
   const query = useQuery({
-    queryKey: ['member-profiles', 'lookup'],
+    queryKey: ['user-directory', 'lookup'],
     queryFn: () =>
-      api.get<PagedResult<MemberProfileLite>>('/app/member-profile', {
-        params: { MaxResultCount: 200 },
+      api.get<{ items: UserLite[] }>('/app/user-directory', {
+        params: { maxResultCount: 200 },
       }),
     select: (data) => {
       const map: Record<string, string> = {};
-      for (const p of data.items) {
-        if (p.headline) map[p.userId] = p.headline;
+      for (const u of data.items ?? []) {
+        const full = [u.name, u.surname].filter(Boolean).join(' ').trim();
+        map[u.id] = full || u.userName || u.email || `${u.id.slice(0, 8)}…`;
       }
       return map;
     },

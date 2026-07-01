@@ -62,6 +62,12 @@ function timeAgo(value: string): string {
   }
 }
 
+/** Turn an activity action code ("DeveloperCompleted") into readable text. */
+function humanizeAction(action: string | null | undefined): string {
+  if (!action) return 'updated';
+  return action.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+}
+
 function shortDate(value: string): string {
   try {
     return format(parseISO(value), 'MMM d');
@@ -246,26 +252,41 @@ function RecentActivityCard({ className }: { className?: string }) {
             className="border-0 bg-transparent py-10"
           />
         ) : (
-          <ul className="space-y-3">
-            {items.map((a) => (
-              <li key={a.id} className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <Activity className="h-4 w-4" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm text-foreground">
-                    <span className="font-medium">{nameFor(a.userId)}</span>{' '}
-                    {a.action || 'updated'}{' '}
-                    <span className="text-muted-foreground">
-                      {a.entityType || 'an item'}
-                    </span>
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {timeAgo(a.timestamp)}
-                  </p>
-                </div>
-              </li>
-            ))}
+          <ul className="space-y-1">
+            {items.map((a) => {
+              const isWorkItem = a.entityType === 'WorkItem';
+              const inner = (
+                <>
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <Activity className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm text-foreground">
+                      <span className="font-medium">{nameFor(a.userId)}</span>{' '}
+                      {humanizeAction(a.action)}{' '}
+                      <span className="text-muted-foreground">
+                        {isWorkItem ? 'a work item' : a.entityType || 'an item'}
+                      </span>
+                    </p>
+                    <p className="text-xs text-muted-foreground">{timeAgo(a.timestamp)}</p>
+                  </div>
+                </>
+              );
+              return isWorkItem ? (
+                <li key={a.id}>
+                  <Link
+                    to={`/work-items?workItemId=${a.entityId}`}
+                    className="-mx-2 flex items-start gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-muted"
+                  >
+                    {inner}
+                  </Link>
+                </li>
+              ) : (
+                <li key={a.id} className="flex items-start gap-3 px-2 py-1.5">
+                  {inner}
+                </li>
+              );
+            })}
           </ul>
         )}
       </CardContent>

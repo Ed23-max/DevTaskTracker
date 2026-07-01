@@ -7,7 +7,6 @@ import {
   ListTodo,
   Timer,
   Map,
-  Milestone,
   Users,
   UsersRound,
   BarChart3,
@@ -17,7 +16,6 @@ import {
   ClipboardList,
   Gauge,
   GitCommitHorizontal,
-  CalendarClock,
   FileStack,
   type LucideIcon,
 } from 'lucide-react';
@@ -55,13 +53,6 @@ export const navItems: NavItem[] = [
     permission: 'DevTracker.Agile.Roadmaps',
   },
   {
-    label: 'Planning',
-    to: '/planning',
-    icon: Milestone,
-    section: 'Delivery',
-    permission: 'DevTracker.Agile.Milestones',
-  },
-  {
     label: 'Templates',
     to: '/templates',
     icon: FileStack,
@@ -69,13 +60,6 @@ export const navItems: NavItem[] = [
     permission: 'DevTracker.Templates',
   },
   { label: 'Standups', to: '/standups', icon: Users, section: 'Collaboration' },
-  {
-    label: 'Walkthroughs',
-    to: '/walkthroughs',
-    icon: CalendarClock,
-    section: 'Collaboration',
-    permission: 'DevTracker.Walkthroughs',
-  },
   {
     label: 'Teams',
     to: '/teams',

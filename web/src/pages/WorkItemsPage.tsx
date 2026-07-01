@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ListTodo, Plus, Search } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button, EmptyState, Input, Spinner } from '@/components/ui';
@@ -33,8 +34,25 @@ export function WorkItemsPage() {
   const [status, setStatus] = useState('');
   const [type, setType] = useState('');
   const [priority, setPriority] = useState('');
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeId, setActiveId] = useState<string | null>(
+    () => searchParams.get('workItemId'),
+  );
   const [createOpen, setCreateOpen] = useState(false);
+
+  // Deep-link: open the drawer for ?workItemId=… (from activity feeds / notifications).
+  useEffect(() => {
+    const wid = searchParams.get('workItemId');
+    if (wid) setActiveId(wid);
+  }, [searchParams]);
+
+  const closeDrawer = () => {
+    setActiveId(null);
+    if (searchParams.has('workItemId')) {
+      searchParams.delete('workItemId');
+      setSearchParams(searchParams, { replace: true });
+    }
+  };
 
   const { hasPermission } = useAuth();
   const canCreate = hasPermission('DevTracker.Hierarchy.WorkItems.Create');
@@ -143,7 +161,7 @@ export function WorkItemsPage() {
       <WorkItemDrawer
         workItemId={activeId}
         open={!!activeId}
-        onClose={() => setActiveId(null)}
+        onClose={closeDrawer}
       />
     </div>
   );

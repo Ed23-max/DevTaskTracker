@@ -94,7 +94,6 @@ export function ProjectDetailPage() {
           ['Backlog', '/backlog'],
           ['Sprints', '/sprints'],
           ['Roadmap', '/roadmap'],
-          ['Planning', '/planning'],
           ['Reports', '/reports'],
         ].map(([label, to]) => (
           <Link key={to} to={to}>

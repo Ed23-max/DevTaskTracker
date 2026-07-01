@@ -1,5 +1,6 @@
+import { Link } from 'react-router-dom';
 import { format, formatDistanceToNow } from 'date-fns';
-import { GitCommitHorizontal, GitBranch } from 'lucide-react';
+import { GitCommitHorizontal, GitBranch, Link2 as LinkIcon } from 'lucide-react';
 import { Avatar, Badge, EmptyState, Spinner } from '@/components/ui';
 import { useWorkItemCommits } from './hooks';
 import type { CommitDto } from './types';
@@ -65,6 +66,18 @@ export function CommitRow({ commit }: { commit: CommitDto }) {
             <Badge variant="outline" className="font-mono">
               {commit.sha.slice(0, 7)}
             </Badge>
+            {commit.workItemId ? (
+              <Link
+                to={`/work-items?workItemId=${commit.workItemId}`}
+                className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+              >
+                <LinkIcon className="h-3 w-3" /> View work item
+              </Link>
+            ) : (
+              <span className="italic text-muted-foreground/70">
+                not linked to a work item
+              </span>
+            )}
           </div>
         </div>
       </div>
