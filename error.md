@@ -61,4 +61,12 @@ after every task.** Newest sections may be added at the bottom; keep entries con
 
 ---
 
-_Last updated: after the 5-agent runtime-failure sweep (localization, 500→404, Labels grant, nav/query gating, and the self-inflicted `.Default` permission-name bug)._
+## 8. Phase 2 (delivery pipeline) lessons
+- **Changing enum VALUES (not just adding) needs a data-preserving migration.** Rewriting `WorkItemStatus` remapped existing int values to new meanings. EF's generated migration does NOT remap data — hand-add a `migrationBuilder.Sql("UPDATE ... SET Status = CASE Status WHEN 0 THEN 1 ... END")`. Use a SINGLE `CASE` (atomic) so swaps like 0→1 and 1→0 don't double-map. RULE: after `ef migrations add` for an enum-value change, edit `Up()` to remap the column.
+- **Duplicate FE type definitions drift.** `WorkItemDto` exists in BOTH `features/workitems/types.ts` and `features/agile/types.ts` (+ status enums/labels). Adding backend fields (two-sided completion) broke the agile board card with a structural-type mismatch until the agile copy got the fields too. RULE: when adding entity fields, grep ALL duplicate FE interfaces/enums and update every copy.
+- **Two agents editing the same existing service is OK only if region-isolated.** P5 (scope injection + `CreateFilteredQueryAsync`) and P6 (assignment notification in `AssignAsync`) both edited `WorkItemAppService.cs` and merged cleanly because they touched different regions; P6 used `LazyServiceProvider` to avoid changing the constructor. RULE: when a feature must touch a shared existing service, keep the edit minimal + region-isolated + avoid constructor changes (use `LazyServiceProvider`); the integrator verifies the merge compiles.
+- **Custom action route shapes: verify path-vs-query in swagger before testing.** The rollup endpoint is `/report/project-progress-rollup/{projectId}` (path param); testing with `?projectId=` gave a spurious 404. RULE: read the generated route from swagger, don't assume query params.
+- **New permission groups need explicit grants for non-admin roles.** `viewRoots` (2-dot names) auto-covers `DevTracker.Git.Commits`/`...ReferenceLinks` for Executive, but 1-dot roots like `DevTracker.Walkthroughs`/`DevTracker.Templates` are NOT 2-dot, so they must be granted explicitly. Admin gets everything via `All("DevTracker")`. RULE: check whether a new permission root is 2-dot (auto-viewRoot) or 1-dot (needs explicit grant).
+- Reassuring: agents this round CORRECTLY applied the `.Default`-suffix rule and the GetListAsync verb rule from this file — the log is working.
+
+_Last updated: after Phase 2 (delivery pipeline) — 9 parallel feature agents + integration; enum-remap migration, duplicate-FE-type drift, region-isolated shared-service edits._
