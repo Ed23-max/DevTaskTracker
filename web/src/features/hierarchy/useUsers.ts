@@ -17,8 +17,8 @@ export function useUsers(filter = '') {
     queryKey: ['users', 'lookup', filter],
     queryFn: () =>
       api.get<ListResult<UserLookup> | PagedResult<UserLookup>>(
-        '/identity/users/lookup/search',
-        { params: { Filter: filter || undefined, MaxResultCount: 100, Sorting: 'userName' } },
+        '/app/user-directory',
+        { params: { filter: filter || undefined, maxResultCount: 100 } },
       ),
     select: (data) => data.items ?? [],
     staleTime: 5 * 60 * 1000,

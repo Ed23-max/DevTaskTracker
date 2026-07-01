@@ -154,8 +154,8 @@ export function UserPicker({
   const { data, isFetching } = useQuery({
     queryKey: ['users', 'lookup', q],
     queryFn: () =>
-      api.get<{ items: UserLite[] }>('/identity/users/lookup/search', {
-        params: { Filter: q || undefined, MaxResultCount: 50, Sorting: 'userName' },
+      api.get<{ items: UserLite[] }>('/app/user-directory', {
+        params: { filter: q || undefined, maxResultCount: 50 },
       }),
     staleTime: 60_000,
   });
