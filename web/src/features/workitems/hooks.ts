@@ -4,6 +4,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useApi } from '@/lib/useApi';
+import { apiErrorMessage } from '@/lib/utils';
 import { useAuth } from '@/features/auth/auth-context';
 import { toastError, toastSuccess } from '@/features/common';
 import type { PagedResult } from '@/features/hierarchy/types';
@@ -31,13 +32,8 @@ import type {
   WorkItemType,
 } from './types';
 
-/** Pull the backend's friendly message out of an ABP RemoteServiceError. */
-export function apiErrorMessage(error: unknown, fallback = 'Something went wrong.'): string {
-  return (
-    (error as { response?: { data?: { error?: { message?: string } } } })
-      ?.response?.data?.error?.message || fallback
-  );
-}
+// Re-exported from the shared util so existing imports keep working.
+export { apiErrorMessage };
 
 const MAX = 200;
 const ENTITY_TYPE = 'WorkItem';

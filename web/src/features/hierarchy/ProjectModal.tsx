@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { AlertCircle } from 'lucide-react';
+import { apiErrorMessage } from '@/lib/utils';
 import { Button, Input, Modal } from '@/components/ui';
 import { UserPicker } from '@/features/common';
 import { Field, Select, Textarea } from './form-controls';
@@ -183,8 +184,9 @@ export function ProjectModal({
         </Field>
 
         {save.isError && (
-          <div className="flex items-center gap-2 rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">
-            <AlertCircle className="h-4 w-4" /> Failed to save project. Please try again.
+          <div className="flex items-start gap-2 rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{apiErrorMessage(save.error, 'Failed to save project. Please try again.')}</span>
           </div>
         )}
 
