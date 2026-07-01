@@ -17,7 +17,7 @@ public enum WorkItemStatus : byte
 }
 
 /// <summary>
-/// Lifecycle status for hierarchy containers (Workspace, Company, Project, Process, Module).
+/// Lifecycle status for hierarchy containers (Workspace, Project, Process, Module).
 /// </summary>
 public enum ContainerStatus : byte
 {

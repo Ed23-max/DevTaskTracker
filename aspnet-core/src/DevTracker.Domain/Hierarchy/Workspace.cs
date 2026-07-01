@@ -6,7 +6,7 @@ using Volo.Abp;
 namespace DevTracker.Hierarchy;
 
 /// <summary>
-/// Top-level container of the DevTracker hierarchy. A workspace groups the companies,
+/// Top-level container of the DevTracker hierarchy. A workspace groups the
 /// projects and everything below them for a single tenant/organisation.
 /// </summary>
 public class Workspace : DevTrackerAggregateRoot

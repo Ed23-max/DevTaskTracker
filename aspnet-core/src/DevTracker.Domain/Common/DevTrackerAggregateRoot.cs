@@ -6,7 +6,7 @@ namespace DevTracker.Common;
 
 /// <summary>
 /// Base aggregate root shared by every level of the DevTracker hierarchy
-/// (Workspace, Company, Project, Process, Module, Epic, Feature, Task, Subtask)
+/// (Workspace, Project, Process, Module, Epic, Feature, Task, Subtask)
 /// and by other top-level aggregates. Provides the concerns every level supports:
 /// a title, a rich description, an owner and multi-tenancy, on top of ABP full
 /// auditing (creation/modification/deletion tracking + soft delete).
