@@ -1,0 +1,100 @@
+import { useQuery } from '@tanstack/react-query';
+import { useApi } from '@/lib/useApi';
+import type {
+  BurndownPointDto,
+  PagedResult,
+  RoadmapDto,
+  SprintDto,
+  VelocityPointDto,
+  WorkItemDto,
+  WorkItemStatus,
+} from './types';
+
+/** Centralised query keys so mutations can invalidate precisely. */
+export const agileKeys = {
+  projects: ['agile', 'projects'] as const,
+  workItems: (projectId: string, extra?: Record<string, unknown>) =>
+    ['agile', 'work-items', projectId, extra ?? {}] as const,
+  sprints: (projectId: string) => ['agile', 'sprints', projectId] as const,
+  burndown: (sprintId: string) => ['agile', 'burndown', sprintId] as const,
+  velocity: (projectId: string) => ['agile', 'velocity', projectId] as const,
+  roadmaps: (projectId: string) => ['agile', 'roadmaps', projectId] as const,
+};
+
+export interface WorkItemQueryParams {
+  status?: WorkItemStatus;
+  sprintId?: string;
+  maxResultCount?: number;
+  sorting?: string;
+}
+
+export function useWorkItems(
+  projectId: string | null,
+  params: WorkItemQueryParams = {},
+) {
+  const api = useApi();
+  const { status, sprintId, maxResultCount = 500, sorting } = params;
+  return useQuery({
+    queryKey: agileKeys.workItems(projectId ?? '', {
+      status,
+      sprintId,
+      maxResultCount,
+      sorting,
+    }),
+    enabled: !!projectId,
+    queryFn: () =>
+      api.get<PagedResult<WorkItemDto>>('/app/work-item', {
+        params: {
+          ProjectId: projectId,
+          Status: status,
+          SprintId: sprintId,
+          MaxResultCount: maxResultCount,
+          Sorting: sorting,
+        },
+      }),
+  });
+}
+
+export function useSprints(projectId: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: agileKeys.sprints(projectId ?? ''),
+    enabled: !!projectId,
+    queryFn: () =>
+      api.get<PagedResult<SprintDto>>('/app/sprint', {
+        params: { ProjectId: projectId, MaxResultCount: 100, Sorting: 'order' },
+      }),
+  });
+}
+
+export function useBurndown(sprintId: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: agileKeys.burndown(sprintId ?? ''),
+    enabled: !!sprintId,
+    queryFn: () =>
+      api.get<BurndownPointDto[]>(`/app/chart/burndown/${sprintId}`),
+  });
+}
+
+export function useVelocity(projectId: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: agileKeys.velocity(projectId ?? ''),
+    enabled: !!projectId,
+    queryFn: () =>
+      api.get<VelocityPointDto[]>(`/app/chart/velocity/${projectId}`),
+  });
+}
+
+export function useRoadmaps(projectId: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: agileKeys.roadmaps(projectId ?? ''),
+    enabled: !!projectId,
+    queryFn: () =>
+      api.get<PagedResult<RoadmapDto>>('/app/roadmap', {
+        params: { ProjectId: projectId, MaxResultCount: 100 },
+      }),
+  });
+}

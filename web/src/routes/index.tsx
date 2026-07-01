@@ -7,7 +7,19 @@ import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ModulePlaceholderPage } from '@/pages/ModulePlaceholderPage';
 import { navItems } from '@/components/layout/navigation';
 
-/** Build a placeholder route element for a given nav item. */
+import { WorkspacesPage } from '@/pages/WorkspacesPage';
+import { ProjectsPage } from '@/pages/ProjectsPage';
+import { ProjectDetailPage } from '@/pages/ProjectDetailPage';
+import { WorkItemsPage } from '@/pages/WorkItemsPage';
+import { BoardPage } from '@/pages/BoardPage';
+import { BacklogPage } from '@/pages/BacklogPage';
+import { SprintsPage } from '@/pages/SprintsPage';
+import { RoadmapPage } from '@/pages/RoadmapPage';
+import { StandupsPage } from '@/pages/StandupsPage';
+import { TeamsPage } from '@/pages/TeamsPage';
+import { ReportsPage } from '@/pages/ReportsPage';
+
+/** Build a placeholder route element for a given nav item (used where no page exists yet). */
 function placeholder(label: string, description: string) {
   const item = navItems.find((n) => n.label === label)!;
   return (
@@ -31,69 +43,17 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { index: true, element: <DashboardPage /> },
-          {
-            path: 'workspaces',
-            element: placeholder(
-              'Workspaces',
-              'Organize teams and projects into isolated workspaces.',
-            ),
-          },
-          {
-            path: 'projects',
-            element: placeholder(
-              'Projects',
-              'Plan, track, and ship your development projects.',
-            ),
-          },
-          {
-            path: 'board',
-            element: placeholder(
-              'Board',
-              'Visualize work in progress across your team.',
-            ),
-          },
-          {
-            path: 'backlog',
-            element: placeholder(
-              'Backlog',
-              'Prioritize and refine upcoming work items.',
-            ),
-          },
-          {
-            path: 'sprints',
-            element: placeholder(
-              'Sprints',
-              'Plan iterations and track sprint velocity.',
-            ),
-          },
-          {
-            path: 'roadmap',
-            element: placeholder(
-              'Roadmap',
-              'Map out your long-term delivery timeline.',
-            ),
-          },
-          {
-            path: 'standups',
-            element: placeholder(
-              'Standups',
-              'Async daily updates and blockers for your team.',
-            ),
-          },
-          {
-            path: 'teams',
-            element: placeholder(
-              'Teams',
-              'Manage members, roles, and team capacity.',
-            ),
-          },
-          {
-            path: 'reports',
-            element: placeholder(
-              'Reports',
-              'Insights, burndown charts, and delivery analytics.',
-            ),
-          },
+          { path: 'workspaces', element: <WorkspacesPage /> },
+          { path: 'projects', element: <ProjectsPage /> },
+          { path: 'projects/:id', element: <ProjectDetailPage /> },
+          { path: 'work-items', element: <WorkItemsPage /> },
+          { path: 'board', element: <BoardPage /> },
+          { path: 'backlog', element: <BacklogPage /> },
+          { path: 'sprints', element: <SprintsPage /> },
+          { path: 'roadmap', element: <RoadmapPage /> },
+          { path: 'standups', element: <StandupsPage /> },
+          { path: 'teams', element: <TeamsPage /> },
+          { path: 'reports', element: <ReportsPage /> },
           {
             path: 'settings',
             element: placeholder(
