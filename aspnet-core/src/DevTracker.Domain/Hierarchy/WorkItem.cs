@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using DevTracker.Common;
 using DevTracker.Enums;
 using DevTracker.Hierarchy.Events;
@@ -7,65 +8,64 @@ using Volo.Abp;
 namespace DevTracker.Hierarchy;
 
 /// <summary>
-/// The unified issue/work-item aggregate. A single shape covers every
-/// <see cref="WorkItemType"/> (Epic, Feature, Task, Subtask, Bug, ChangeRequest,
-/// TechnicalDebt, Spike, Documentation) and supports self-nesting through
-/// <see cref="ParentWorkItemId"/>. All cross-aggregate references are ids only.
+/// The unified issue/work-item aggregate. Completion is TWO-SIDED and never merged
+/// into a single "done": <see cref="DeveloperComplete"/> (the builder's claim),
+/// <see cref="QaVerified"/> (QA's independent confirmation) and
+/// <see cref="PoSignedOff"/> (Product-Owner sign-off for production) are tracked
+/// separately. The <see cref="Status"/> follows the delivery pipeline
+/// (Assigned → … → InQa → QaCertified → PoReview → ReadyForProduction → Done) with an
+/// explicit bug bounce-back from InQa to InDevelopment. Estimates are negotiated:
+/// a builder <em>proposes</em> and the project office <em>agrees</em>, both stored.
 /// </summary>
 public class WorkItem : DevTrackerAggregateRoot
 {
-    /// <summary>Owning project id.</summary>
     public virtual Guid ProjectId { get; protected set; }
-
-    /// <summary>Owning module id.</summary>
     public virtual Guid ModuleId { get; protected set; }
-
-    /// <summary>Optional parent work-item id (self reference for sub-items).</summary>
     public virtual Guid? ParentWorkItemId { get; protected set; }
-
-    /// <summary>The kind of work item.</summary>
     public virtual WorkItemType Type { get; protected set; }
-
-    /// <summary>Current workflow status.</summary>
     public virtual WorkItemStatus Status { get; protected set; }
-
-    /// <summary>Priority.</summary>
     public virtual WorkItemPriority Priority { get; protected set; }
-
-    /// <summary>Severity (primarily for bugs / technical debt).</summary>
     public virtual WorkItemSeverity Severity { get; protected set; }
-
     public virtual decimal? StoryPoints { get; protected set; }
 
+    // Actuals (time tracking) — distinct from the negotiated estimate below.
     public virtual int? OriginalEstimateMinutes { get; protected set; }
-
     public virtual int? RemainingEstimateMinutes { get; protected set; }
-
     public virtual int? TimeSpentMinutes { get; protected set; }
 
+    // Estimate negotiation (proposed by the builder, agreed by the project office).
+    public virtual int? ProposedEstimateMinutes { get; protected set; }
+    public virtual Guid? ProposedBy { get; protected set; }
+    public virtual DateTime? ProposedAt { get; protected set; }
+    public virtual int? AgreedEstimateMinutes { get; protected set; }
+    public virtual Guid? AgreedBy { get; protected set; }
+    public virtual DateTime? AgreedAt { get; protected set; }
+
+    // Two-sided completion.
+    public virtual bool DeveloperComplete { get; protected set; }
+    public virtual DateTime? DeveloperCompletedAt { get; protected set; }
+    public virtual Guid? DeveloperCompletedBy { get; protected set; }
+    public virtual bool QaVerified { get; protected set; }
+    public virtual DateTime? QaVerifiedAt { get; protected set; }
+    public virtual Guid? QaVerifiedBy { get; protected set; }
+    public virtual bool PoSignedOff { get; protected set; }
+    public virtual DateTime? PoSignedOffAt { get; protected set; }
+    public virtual Guid? PoSignedOffBy { get; protected set; }
+
+    /// <summary>Whether this item is validated for client-facing exposure. Internal by default.</summary>
+    public virtual bool ClientVisible { get; protected set; }
+
+    /// <summary>Timestamp of the last git push linked to this item (record-only).</summary>
+    public virtual DateTime? LastPushedAt { get; protected set; }
+
     public virtual DateTime? StartDate { get; protected set; }
-
     public virtual DateTime? DueDate { get; protected set; }
-
-    /// <summary>Assigned user id (cross-aggregate reference).</summary>
     public virtual Guid? AssigneeId { get; protected set; }
-
-    /// <summary>Sprint id this item is scheduled into (cross-aggregate reference).</summary>
     public virtual Guid? SprintId { get; protected set; }
-
-    /// <summary>Release id this item targets (cross-aggregate reference).</summary>
     public virtual Guid? ReleaseId { get; protected set; }
-
-    /// <summary>Milestone id this item targets (cross-aggregate reference).</summary>
     public virtual Guid? MilestoneId { get; protected set; }
-
-    /// <summary>Display/board order among siblings.</summary>
     public virtual int Order { get; protected set; }
-
-    /// <summary>Optional external code (e.g. imported issue key).</summary>
     public virtual string? ExternalCode { get; protected set; }
-
-    /// <summary>Optional acceptance criteria / definition-of-done for this work item.</summary>
     public virtual string? AcceptanceCriteria { get; set; }
 
     protected WorkItem()
@@ -88,7 +88,7 @@ public class WorkItem : DevTrackerAggregateRoot
         ModuleId = moduleId;
         ParentWorkItemId = parentWorkItemId;
         Type = type;
-        Status = WorkItemStatus.Backlog;
+        Status = WorkItemStatus.Assigned;
         Priority = priority;
         Severity = severity;
         Order = order;
@@ -100,40 +100,120 @@ public class WorkItem : DevTrackerAggregateRoot
         Title = Check.NotNullOrWhiteSpace(title, nameof(title), DevTrackerFieldLengths.TitleMax);
     }
 
-    public void SetPriority(WorkItemPriority priority)
-    {
-        Priority = priority;
-    }
+    public void SetPriority(WorkItemPriority priority) => Priority = priority;
+    public void SetSeverity(WorkItemSeverity severity) => Severity = severity;
+    public void Assign(Guid? userId) => AssigneeId = userId;
 
-    public void SetSeverity(WorkItemSeverity severity)
-    {
-        Severity = severity;
-    }
-
-    /// <summary>Assigns (or clears when null) the responsible user.</summary>
-    public void Assign(Guid? userId)
-    {
-        AssigneeId = userId;
-    }
-
-    /// <summary>Sets the time-tracking estimates. Values, when supplied, must be non-negative.</summary>
     public void SetEstimate(int? originalEstimateMinutes, int? remainingEstimateMinutes, int? timeSpentMinutes)
     {
         GuardNonNegative(originalEstimateMinutes, nameof(originalEstimateMinutes));
         GuardNonNegative(remainingEstimateMinutes, nameof(remainingEstimateMinutes));
         GuardNonNegative(timeSpentMinutes, nameof(timeSpentMinutes));
-
         OriginalEstimateMinutes = originalEstimateMinutes;
         RemainingEstimateMinutes = remainingEstimateMinutes;
         TimeSpentMinutes = timeSpentMinutes;
     }
 
+    // --- Estimate negotiation -------------------------------------------------
+
+    /// <summary>The builder proposes an estimate (they own it because they know the effort).</summary>
+    public void ProposeEstimate(int minutes, Guid userId, DateTime when)
+    {
+        GuardNonNegative(minutes, nameof(minutes));
+        ProposedEstimateMinutes = minutes;
+        ProposedBy = userId;
+        ProposedAt = when;
+    }
+
+    /// <summary>The project office agrees the estimate (may differ from the proposal).</summary>
+    public void AgreeEstimate(int minutes, Guid userId, DateTime when)
+    {
+        GuardNonNegative(minutes, nameof(minutes));
+        AgreedEstimateMinutes = minutes;
+        AgreedBy = userId;
+        AgreedAt = when;
+    }
+
+    // --- Two-sided completion -------------------------------------------------
+
+    public void MarkDeveloperComplete(Guid userId, DateTime when)
+    {
+        DeveloperComplete = true;
+        DeveloperCompletedAt = when;
+        DeveloperCompletedBy = userId;
+    }
+
+    public void ClearDeveloperComplete()
+    {
+        DeveloperComplete = false;
+        DeveloperCompletedAt = null;
+        DeveloperCompletedBy = null;
+    }
+
+    public void QaVerify(Guid userId, DateTime when)
+    {
+        QaVerified = true;
+        QaVerifiedAt = when;
+        QaVerifiedBy = userId;
+    }
+
+    /// <summary>QA rejects (bug): clears verification + developer-complete so the builder must redo.</summary>
+    public void QaReject(Guid userId, DateTime when)
+    {
+        QaVerified = false;
+        QaVerifiedAt = when;
+        QaVerifiedBy = userId;
+        ClearDeveloperComplete();
+    }
+
+    public void PoSignOff(Guid userId, DateTime when)
+    {
+        PoSignedOff = true;
+        PoSignedOffAt = when;
+        PoSignedOffBy = userId;
+    }
+
+    public void SetClientVisible(bool visible) => ClientVisible = visible;
+
+    public void RecordPush(DateTime when) => LastPushedAt = when;
+
+    // --- Status workflow ------------------------------------------------------
+
     /// <summary>
-    /// Moves the work item to <paramref name="target"/> enforcing the workflow order
-    /// Backlog → Todo → InProgress → Review → Testing → Done → Released. Only a single
-    /// forward/backward step is permitted, plus an unconditional move back to Backlog.
-    /// Illegal jumps raise a <see cref="BusinessException"/>. Raises
-    /// <see cref="WorkItemStatusChangedEvent"/> when the status actually changes.
+    /// Explicit allowed status transitions for the delivery pipeline. Forward one step,
+    /// with rework paths back to InDevelopment and one-step-back corrections. The bug
+    /// bounce (InQa → InDevelopment) is included here; the application layer additionally
+    /// requires the QA-reject permission + a feedback note for that path.
+    /// </summary>
+    private static readonly HashSet<(WorkItemStatus From, WorkItemStatus To)> AllowedTransitions = new()
+    {
+        (WorkItemStatus.Assigned, WorkItemStatus.Pending),
+        (WorkItemStatus.Assigned, WorkItemStatus.InDevelopment),
+        (WorkItemStatus.Pending, WorkItemStatus.Assigned),
+        (WorkItemStatus.Pending, WorkItemStatus.InDevelopment),
+        (WorkItemStatus.InDevelopment, WorkItemStatus.Pending),
+        (WorkItemStatus.InDevelopment, WorkItemStatus.ReadyForTesting),
+        (WorkItemStatus.ReadyForTesting, WorkItemStatus.InDevelopment),
+        (WorkItemStatus.ReadyForTesting, WorkItemStatus.InQa),
+        (WorkItemStatus.InQa, WorkItemStatus.InDevelopment),
+        (WorkItemStatus.InQa, WorkItemStatus.QaCertified),
+        (WorkItemStatus.QaCertified, WorkItemStatus.InDevelopment),
+        (WorkItemStatus.QaCertified, WorkItemStatus.PoReview),
+        (WorkItemStatus.PoReview, WorkItemStatus.InDevelopment),
+        (WorkItemStatus.PoReview, WorkItemStatus.ReadyForProduction),
+        (WorkItemStatus.ReadyForProduction, WorkItemStatus.PoReview),
+        (WorkItemStatus.ReadyForProduction, WorkItemStatus.Done),
+        (WorkItemStatus.Done, WorkItemStatus.PoReview),
+        (WorkItemStatus.Done, WorkItemStatus.InDevelopment),
+    };
+
+    public static bool IsTransitionAllowed(WorkItemStatus from, WorkItemStatus to)
+        => from == to || AllowedTransitions.Contains((from, to));
+
+    /// <summary>
+    /// Moves the work item to <paramref name="target"/> if the transition is allowed by
+    /// the delivery pipeline, raising <see cref="WorkItemStatusChangedEvent"/> on change.
+    /// The application layer enforces the per-transition permission before calling this.
     /// </summary>
     public void ChangeStatus(WorkItemStatus target)
     {
@@ -142,10 +222,7 @@ public class WorkItem : DevTrackerAggregateRoot
             return;
         }
 
-        var isMoveToBacklog = target == WorkItemStatus.Backlog;
-        var stepDistance = Math.Abs((int)target - (int)Status);
-
-        if (!isMoveToBacklog && stepDistance != 1)
+        if (!IsTransitionAllowed(Status, target))
         {
             throw new BusinessException(HierarchyErrorCodes.InvalidWorkItemStatusTransition)
                 .WithData("from", Status.ToString())
@@ -154,7 +231,6 @@ public class WorkItem : DevTrackerAggregateRoot
 
         var previous = Status;
         Status = target;
-
         AddLocalEvent(new WorkItemStatusChangedEvent(Id, ProjectId, previous, target));
     }
 

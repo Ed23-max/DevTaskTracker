@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using DevTracker.Collaboration;
@@ -11,6 +12,7 @@ using Volo.Abp;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Json;
+using Volo.Abp.Users;
 
 namespace DevTracker.Hierarchy;
 
@@ -22,15 +24,18 @@ public class WorkItemAppService
     private const string WorkItemEntityType = "WorkItem";
 
     private readonly IRepository<ActivityLog, Guid> _activityLogRepository;
+    private readonly IRepository<QaFeedback, Guid> _qaFeedbackRepository;
     private readonly IJsonSerializer _jsonSerializer;
 
     public WorkItemAppService(
         IRepository<WorkItem, Guid> repository,
         IRepository<ActivityLog, Guid> activityLogRepository,
+        IRepository<QaFeedback, Guid> qaFeedbackRepository,
         IJsonSerializer jsonSerializer)
         : base(repository)
     {
         _activityLogRepository = activityLogRepository;
+        _qaFeedbackRepository = qaFeedbackRepository;
         _jsonSerializer = jsonSerializer;
         LocalizationResource = typeof(DevTrackerResource);
         GetPolicyName = HierarchyPermissions.WorkItems.Default;
@@ -131,13 +136,132 @@ public class WorkItemAppService
     {
         return target switch
         {
-            WorkItemStatus.InProgress => HierarchyPermissions.WorkItems.MoveToInProgress,
-            WorkItemStatus.Review => HierarchyPermissions.WorkItems.MoveToReview,
-            WorkItemStatus.Testing => HierarchyPermissions.WorkItems.MoveToTesting,
+            WorkItemStatus.Pending => HierarchyPermissions.WorkItems.MoveToPending,
+            WorkItemStatus.InDevelopment => HierarchyPermissions.WorkItems.MoveToInDevelopment,
+            WorkItemStatus.ReadyForTesting => HierarchyPermissions.WorkItems.MoveToReadyForTesting,
+            WorkItemStatus.InQa => HierarchyPermissions.WorkItems.MoveToInQa,
+            WorkItemStatus.QaCertified => HierarchyPermissions.WorkItems.MoveToQaCertified,
+            WorkItemStatus.PoReview => HierarchyPermissions.WorkItems.MoveToPoReview,
+            WorkItemStatus.ReadyForProduction => HierarchyPermissions.WorkItems.MoveToReadyForProduction,
             WorkItemStatus.Done => HierarchyPermissions.WorkItems.MoveToDone,
-            WorkItemStatus.Released => HierarchyPermissions.WorkItems.MoveToReleased,
             _ => null
         };
+    }
+
+    // --- Two-sided completion + estimate negotiation + client-visibility ------
+
+    [Authorize(HierarchyPermissions.WorkItems.MarkDeveloperComplete)]
+    public virtual async Task<WorkItemDto> MarkDeveloperCompleteAsync(Guid id)
+    {
+        var entity = await Repository.GetAsync(id);
+        entity.MarkDeveloperComplete(CurrentUser.GetId(), Clock.Now);
+        if (entity.Status == WorkItemStatus.InDevelopment)
+        {
+            entity.ChangeStatus(WorkItemStatus.ReadyForTesting);
+        }
+        await Repository.UpdateAsync(entity, autoSave: true);
+        await RecordActivityAsync(entity.Id, "DeveloperCompleted", null);
+        return await MapToGetOutputDtoAsync(entity);
+    }
+
+    [Authorize(HierarchyPermissions.WorkItems.QaVerify)]
+    public virtual async Task<WorkItemDto> QaVerifyAsync(Guid id)
+    {
+        var entity = await Repository.GetAsync(id);
+        entity.QaVerify(CurrentUser.GetId(), Clock.Now);
+        if (entity.Status == WorkItemStatus.InQa)
+        {
+            entity.ChangeStatus(WorkItemStatus.QaCertified);
+        }
+        await Repository.UpdateAsync(entity, autoSave: true);
+        await RecordActivityAsync(entity.Id, "QaVerified", null);
+        return await MapToGetOutputDtoAsync(entity);
+    }
+
+    [Authorize(HierarchyPermissions.WorkItems.QaReject)]
+    public virtual async Task<WorkItemDto> QaRejectAsync(Guid id, QaRejectInput input)
+    {
+        if (input.Feedback.IsNullOrWhiteSpace())
+        {
+            throw new BusinessException(HierarchyErrorCodes.QaRejectionRequiresFeedback);
+        }
+
+        var entity = await Repository.GetAsync(id);
+        entity.QaReject(CurrentUser.GetId(), Clock.Now);
+        if (entity.Status != WorkItemStatus.InDevelopment &&
+            WorkItem.IsTransitionAllowed(entity.Status, WorkItemStatus.InDevelopment))
+        {
+            entity.ChangeStatus(WorkItemStatus.InDevelopment);
+        }
+        await Repository.UpdateAsync(entity, autoSave: true);
+
+        await _qaFeedbackRepository.InsertAsync(
+            new QaFeedback(GuidGenerator.Create(), entity.Id, CurrentUser.GetId(), input.Feedback!),
+            autoSave: true);
+
+        await RecordActivityAsync(entity.Id, "QaRejected", new { input.Feedback });
+        return await MapToGetOutputDtoAsync(entity);
+    }
+
+    [Authorize(HierarchyPermissions.WorkItems.PoSignOff)]
+    public virtual async Task<WorkItemDto> PoSignOffAsync(Guid id)
+    {
+        var entity = await Repository.GetAsync(id);
+        entity.PoSignOff(CurrentUser.GetId(), Clock.Now);
+        if (entity.Status == WorkItemStatus.PoReview)
+        {
+            entity.ChangeStatus(WorkItemStatus.ReadyForProduction);
+        }
+        await Repository.UpdateAsync(entity, autoSave: true);
+        await RecordActivityAsync(entity.Id, "PoSignedOff", null);
+        return await MapToGetOutputDtoAsync(entity);
+    }
+
+    [Authorize(HierarchyPermissions.WorkItems.ProposeEstimate)]
+    public virtual async Task<WorkItemDto> ProposeEstimateAsync(Guid id, EstimateInput input)
+    {
+        var entity = await Repository.GetAsync(id);
+        entity.ProposeEstimate(input.Minutes, CurrentUser.GetId(), Clock.Now);
+        await Repository.UpdateAsync(entity, autoSave: true);
+        await RecordActivityAsync(entity.Id, "EstimateProposed", new { input.Minutes });
+        return await MapToGetOutputDtoAsync(entity);
+    }
+
+    [Authorize(HierarchyPermissions.WorkItems.AgreeEstimate)]
+    public virtual async Task<WorkItemDto> AgreeEstimateAsync(Guid id, EstimateInput input)
+    {
+        var entity = await Repository.GetAsync(id);
+        entity.AgreeEstimate(input.Minutes, CurrentUser.GetId(), Clock.Now);
+        await Repository.UpdateAsync(entity, autoSave: true);
+        await RecordActivityAsync(entity.Id, "EstimateAgreed", new { input.Minutes });
+        return await MapToGetOutputDtoAsync(entity);
+    }
+
+    [Authorize(HierarchyPermissions.WorkItems.SetClientVisible)]
+    public virtual async Task<WorkItemDto> SetClientVisibleAsync(Guid id, bool visible)
+    {
+        var entity = await Repository.GetAsync(id);
+        entity.SetClientVisible(visible);
+        await Repository.UpdateAsync(entity, autoSave: true);
+        await RecordActivityAsync(entity.Id, visible ? "MadeClientVisible" : "MadeInternal", null);
+        return await MapToGetOutputDtoAsync(entity);
+    }
+
+    public virtual async Task<List<QaFeedbackDto>> GetQaFeedbackAsync(Guid id)
+    {
+        var list = await _qaFeedbackRepository.GetListAsync(x => x.WorkItemId == id);
+        return list
+            .OrderByDescending(x => x.CreationTime)
+            .Select(x => new QaFeedbackDto
+            {
+                Id = x.Id,
+                WorkItemId = x.WorkItemId,
+                AuthorId = x.AuthorId,
+                Text = x.Text,
+                Resolved = x.Resolved,
+                CreationTime = x.CreationTime
+            })
+            .ToList();
     }
 
     /// <summary>

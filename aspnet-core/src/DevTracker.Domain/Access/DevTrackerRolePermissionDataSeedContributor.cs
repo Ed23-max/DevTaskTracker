@@ -75,7 +75,8 @@ public class DevTrackerRolePermissionDataSeedContributor : IDataSeedContributor,
             [DevTrackerRoles.Administrator] = all,
 
             // Company-wide read-only visibility.
-            [DevTrackerRoles.Executive] = viewRoots.Concat(new[] { $"{E}.Standups.ViewAll" }),
+            [DevTrackerRoles.Executive] = viewRoots
+                .Concat(new[] { $"{E}.Standups.ViewAll", $"{H}.ViewAll" }),
 
             // Owns delivery scope: create/plan everything except system administration.
             [DevTrackerRoles.ProductOwner] = HierarchyManageBut("Workspaces")
@@ -93,7 +94,11 @@ public class DevTrackerRolePermissionDataSeedContributor : IDataSeedContributor,
             [DevTrackerRoles.ProjectManager] = Under($"{H}.Projects")
                 .Concat(Under($"{H}.Processes"))
                 .Concat(Under($"{H}.Modules"))
-                .Concat(WorkItems("", "Create", "Update", "Assign", "Approve", "Archive", "Restore"))
+                .Concat(WorkItems("", "Create", "Update", "Assign", "Approve", "Archive", "Restore",
+                    "Move", "MoveToPending", "MoveToInDevelopment", "MoveToReadyForTesting", "MoveToInQa",
+                    "MoveToQaCertified", "MoveToPoReview", "MoveToReadyForProduction", "MoveToDone",
+                    "AgreeEstimate", "SetClientVisible"))
+                .Concat(new[] { $"{H}.ViewAll" })
                 .Concat(HView("Workspaces"))
                 .Concat(Under(AG))
                 .Concat(Under($"{O}.ProjectMemberships"))
@@ -107,7 +112,10 @@ public class DevTrackerRolePermissionDataSeedContributor : IDataSeedContributor,
 
             // Technical leadership: assign/approve tech work, moves Review -> Testing.
             [DevTrackerRoles.TechLead] = WorkItems("", "Create", "Update", "Assign", "Approve", "Reject",
-                    "Archive", "Restore", "Move", "MoveToInProgress", "MoveToReview", "MoveToTesting")
+                    "Archive", "Restore", "Move", "MoveToPending", "MoveToInDevelopment",
+                    "MoveToReadyForTesting", "MoveToInQa", "MoveToQaCertified", "MarkDeveloperComplete",
+                    "ProposeEstimate", "AgreeEstimate")
+                .Concat(new[] { $"{H}.ViewAll" })
                 .Concat(HView("Projects", "Processes", "Modules"))
                 .Concat(Under(C))
                 .Concat(new[] { $"{E}.Standups", $"{E}.Standups.Submit", $"{E}.Standups.ViewAll",
@@ -118,7 +126,8 @@ public class DevTrackerRolePermissionDataSeedContributor : IDataSeedContributor,
                 .Concat(new[] { $"{AG}.Charts", $"{AG}.Sprints", $"{AG}.Sprints.Plan" }),
 
             // Individual contributor: Todo -> InProgress -> Review.
-            [DevTrackerRoles.Developer] = WorkItems("", "Create", "Update", "Move", "MoveToInProgress", "MoveToReview")
+            [DevTrackerRoles.Developer] = WorkItems("", "Create", "Update", "Move", "MoveToPending",
+                    "MoveToInDevelopment", "MoveToReadyForTesting", "MarkDeveloperComplete", "ProposeEstimate")
                 .Concat(HView("Projects", "Processes", "Modules"))
                 .Concat(Under($"{C}.Comments"))
                 .Concat(Under($"{C}.Attachments"))
@@ -134,7 +143,9 @@ public class DevTrackerRolePermissionDataSeedContributor : IDataSeedContributor,
                 .Concat(new[] { $"{AG}.Boards", $"{AG}.Sprints", $"{AG}.Charts" }),
 
             // Quality: Testing -> Done, rejects failed work, files bugs.
-            [DevTrackerRoles.QAEngineer] = WorkItems("", "Create", "Update", "Reject", "Move", "MoveToTesting", "MoveToDone")
+            [DevTrackerRoles.QAEngineer] = WorkItems("", "Create", "Update", "Reject", "Move", "MoveToInQa",
+                    "MoveToQaCertified", "QaVerify", "QaReject")
+                .Concat(new[] { $"{H}.ViewAll" })
                 .Concat(HView("Projects", "Modules"))
                 .Concat(Under($"{C}.Comments"))
                 .Concat(Under($"{C}.Attachments"))

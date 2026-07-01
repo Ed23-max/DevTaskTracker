@@ -15,4 +15,7 @@ public static class HierarchyErrorCodes
 
     /// <summary>A numeric estimate was negative.</summary>
     public const string EstimateMustBeNonNegative = "DevTracker:Hierarchy:003";
+
+    /// <summary>QA rejection (bug bounce-back) was attempted without a feedback note.</summary>
+    public const string QaRejectionRequiresFeedback = "DevTracker:Hierarchy:004";
 }

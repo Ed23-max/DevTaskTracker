@@ -6,9 +6,10 @@
     "Welcome": "Welcome",
     "LongWelcomeMessage": "Welcome to the application. This is a startup project based on the ABP framework. For more information, visit abp.io.",
 
-    "DevTracker:Hierarchy:001": "That status change isn't allowed. A work item can only move one step at a time (Backlog → Todo → In Progress → Review → Testing → Done → Released) or be sent back to Backlog.",
+    "DevTracker:Hierarchy:001": "That status change isn't allowed by the delivery pipeline (Assigned → Pending → In Development → Ready for Testing → In QA → QA Certified → PO Review → Ready for Production → Done, with a bug bounce-back from In QA to In Development).",
     "DevTracker:Hierarchy:002": "A title is required.",
     "DevTracker:Hierarchy:003": "Estimates and time values can't be negative.",
+    "DevTracker:Hierarchy:004": "A QA rejection must include feedback explaining what needs fixing.",
 
     "DevTracker:Collaboration:010": "A work item can't be linked to itself.",
     "DevTracker:Collaboration:011": "That link already exists between these two work items.",

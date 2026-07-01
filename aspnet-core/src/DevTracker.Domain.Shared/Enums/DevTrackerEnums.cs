@@ -5,15 +5,26 @@ namespace DevTracker.Enums;
 /// Mirrors the RBAC workflow: Backlog -> Todo -> InProgress -> Review -> Testing -> Done -> Released.
 /// Transitions are gated by permissions, not by hardcoded role checks.
 /// </summary>
+/// <summary>
+/// Delivery-pipeline status for a work item (per meeting.md):
+/// Assigned → Pending → InDevelopment → ReadyForTesting → InQa →
+///   (Bug → back to InDevelopment)  or  (Passed → QaCertified → PoReview →
+///    ReadyForProduction → Done).
+/// Completion is two-sided; a work item is not truly complete until QA-verified
+/// (and PO-signed for production items) — see the DeveloperComplete/QaVerified/
+/// PoSignedOff flags on the WorkItem aggregate.
+/// </summary>
 public enum WorkItemStatus : byte
 {
-    Backlog = 0,
-    Todo = 1,
-    InProgress = 2,
-    Review = 3,
-    Testing = 4,
-    Done = 5,
-    Released = 6
+    Assigned = 0,
+    Pending = 1,
+    InDevelopment = 2,
+    ReadyForTesting = 3,
+    InQa = 4,
+    QaCertified = 5,
+    PoReview = 6,
+    ReadyForProduction = 7,
+    Done = 8
 }
 
 /// <summary>

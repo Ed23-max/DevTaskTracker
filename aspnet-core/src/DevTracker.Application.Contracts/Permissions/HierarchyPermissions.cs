@@ -88,12 +88,28 @@ public static class HierarchyPermissions
         public const string Import = Default + ".Import";
         public const string ManagePermissions = Default + ".ManagePermissions";
 
-        // Workflow-move permissions.
+        // Workflow-move permissions (delivery pipeline).
         public const string Move = Default + ".Move";
-        public const string MoveToInProgress = Default + ".MoveToInProgress";
-        public const string MoveToReview = Default + ".MoveToReview";
-        public const string MoveToTesting = Default + ".MoveToTesting";
+        public const string MoveToPending = Default + ".MoveToPending";
+        public const string MoveToInDevelopment = Default + ".MoveToInDevelopment";
+        public const string MoveToReadyForTesting = Default + ".MoveToReadyForTesting";
+        public const string MoveToInQa = Default + ".MoveToInQa";
+        public const string MoveToQaCertified = Default + ".MoveToQaCertified";
+        public const string MoveToPoReview = Default + ".MoveToPoReview";
+        public const string MoveToReadyForProduction = Default + ".MoveToReadyForProduction";
         public const string MoveToDone = Default + ".MoveToDone";
-        public const string MoveToReleased = Default + ".MoveToReleased";
+
+        // Two-sided completion + estimate negotiation + client-visibility.
+        public const string MarkDeveloperComplete = Default + ".MarkDeveloperComplete";
+        public const string QaVerify = Default + ".QaVerify";
+        public const string QaReject = Default + ".QaReject";
+        public const string PoSignOff = Default + ".PoSignOff";
+        public const string ProposeEstimate = Default + ".ProposeEstimate";
+        public const string AgreeEstimate = Default + ".AgreeEstimate";
+        public const string SetClientVisible = Default + ".SetClientVisible";
     }
+
+    /// <summary>Cross-project visibility: holders see all workspaces/projects/items,
+    /// bypassing membership scoping. Granted to oversight roles only.</summary>
+    public const string ViewAll = GroupName + ".ViewAll";
 }

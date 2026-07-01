@@ -32,7 +32,7 @@ public class ReportAppService : DevTrackerAppService, IReportAppService
 
     /// <summary>Statuses that count as completed work.</summary>
     private static bool IsDone(WorkItemStatus status)
-        => status == WorkItemStatus.Done || status == WorkItemStatus.Released;
+        => status == WorkItemStatus.Done;
 
     private async Task<List<WorkItem>> GetProjectItemsAsync(Guid projectId)
     {

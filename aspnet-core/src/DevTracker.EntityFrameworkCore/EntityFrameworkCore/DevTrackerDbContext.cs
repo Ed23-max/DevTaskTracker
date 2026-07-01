@@ -63,6 +63,7 @@ public class DevTrackerDbContext :
     public DbSet<DevTracker.Hierarchy.Process> Processes { get; set; } = null!;
     public DbSet<DevTracker.Hierarchy.Module> Modules { get; set; } = null!;
     public DbSet<DevTracker.Hierarchy.WorkItem> WorkItems { get; set; } = null!;
+    public DbSet<DevTracker.Hierarchy.QaFeedback> QaFeedback { get; set; } = null!;
 
     // Collaboration
     public DbSet<DevTracker.Collaboration.Comment> Comments { get; set; } = null!;

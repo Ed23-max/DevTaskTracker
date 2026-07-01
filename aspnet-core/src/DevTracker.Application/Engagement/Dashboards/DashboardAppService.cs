@@ -32,7 +32,7 @@ public class DashboardAppService : DevTrackerAppService, IDashboardAppService
     }
 
     private static bool IsDone(WorkItemStatus status)
-        => status == WorkItemStatus.Done || status == WorkItemStatus.Released;
+        => status == WorkItemStatus.Done;
 
     public async Task<ProjectDashboardDto> GetProjectDashboardAsync(Guid projectId)
     {

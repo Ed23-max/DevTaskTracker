@@ -23,6 +23,8 @@ public class HierarchyPermissionDefinitionProvider : PermissionDefinitionProvide
         DefineContainerLevel(group, HierarchyPermissions.Modules.Default);
 
         DefineWorkItems(group);
+
+        group.AddPermission(HierarchyPermissions.ViewAll, L($"Permission:{HierarchyPermissions.ViewAll}"));
     }
 
     private static void DefineContainerLevel(PermissionGroupDefinition group, string defaultName)
@@ -38,11 +40,21 @@ public class HierarchyPermissionDefinitionProvider : PermissionDefinitionProvide
         AddStandardActions(permission, defaultName);
 
         AddChild(permission, HierarchyPermissions.WorkItems.Move);
-        AddChild(permission, HierarchyPermissions.WorkItems.MoveToInProgress);
-        AddChild(permission, HierarchyPermissions.WorkItems.MoveToReview);
-        AddChild(permission, HierarchyPermissions.WorkItems.MoveToTesting);
+        AddChild(permission, HierarchyPermissions.WorkItems.MoveToPending);
+        AddChild(permission, HierarchyPermissions.WorkItems.MoveToInDevelopment);
+        AddChild(permission, HierarchyPermissions.WorkItems.MoveToReadyForTesting);
+        AddChild(permission, HierarchyPermissions.WorkItems.MoveToInQa);
+        AddChild(permission, HierarchyPermissions.WorkItems.MoveToQaCertified);
+        AddChild(permission, HierarchyPermissions.WorkItems.MoveToPoReview);
+        AddChild(permission, HierarchyPermissions.WorkItems.MoveToReadyForProduction);
         AddChild(permission, HierarchyPermissions.WorkItems.MoveToDone);
-        AddChild(permission, HierarchyPermissions.WorkItems.MoveToReleased);
+        AddChild(permission, HierarchyPermissions.WorkItems.MarkDeveloperComplete);
+        AddChild(permission, HierarchyPermissions.WorkItems.QaVerify);
+        AddChild(permission, HierarchyPermissions.WorkItems.QaReject);
+        AddChild(permission, HierarchyPermissions.WorkItems.PoSignOff);
+        AddChild(permission, HierarchyPermissions.WorkItems.ProposeEstimate);
+        AddChild(permission, HierarchyPermissions.WorkItems.AgreeEstimate);
+        AddChild(permission, HierarchyPermissions.WorkItems.SetClientVisible);
     }
 
     private static void AddStandardActions(PermissionDefinition permission, string defaultName)

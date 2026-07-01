@@ -2101,6 +2101,92 @@ namespace DevTracker.Migrations
                     b.ToTable("AppProjects", (string)null);
                 });
 
+            modelBuilder.Entity("DevTracker.Hierarchy.QaFeedback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<Guid?>("DeleterId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("DeleterId");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DeletionTime");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("LastModifierId");
+
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Resolved")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(10000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("WorkItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("WorkItemId");
+
+                    b.HasIndex("WorkItemId", "Resolved");
+
+                    b.ToTable("AppQaFeedback", (string)null);
+                });
+
             modelBuilder.Entity("DevTracker.Hierarchy.WorkItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2110,8 +2196,20 @@ namespace DevTracker.Migrations
                         .HasMaxLength(20000)
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("AgreedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("AgreedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("AgreedEstimateMinutes")
+                        .HasColumnType("int");
+
                     b.Property<Guid?>("AssigneeId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("ClientVisible")
+                        .HasColumnType("bit");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
@@ -2140,6 +2238,15 @@ namespace DevTracker.Migrations
                         .HasMaxLength(20000)
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("DeveloperComplete")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("DeveloperCompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DeveloperCompletedBy")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("DueDate")
                         .HasColumnType("datetime2");
 
@@ -2166,6 +2273,9 @@ namespace DevTracker.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("LastModifierId");
 
+                    b.Property<DateTime?>("LastPushedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid?>("MilestoneId")
                         .HasColumnType("uniqueidentifier");
 
@@ -2184,10 +2294,37 @@ namespace DevTracker.Migrations
                     b.Property<Guid?>("ParentWorkItemId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("PoSignedOff")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("PoSignedOffAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("PoSignedOffBy")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<byte>("Priority")
                         .HasColumnType("tinyint");
 
                     b.Property<Guid>("ProjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ProposedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ProposedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("ProposedEstimateMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("QaVerified")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("QaVerifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("QaVerifiedBy")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid?>("ReleaseId")

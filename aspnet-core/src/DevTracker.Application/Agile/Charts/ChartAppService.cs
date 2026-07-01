@@ -52,7 +52,7 @@ public class ChartAppService : DevTrackerAppService, IChartAppService
         // Effective completion day for a done/released item: its due date when set,
         // otherwise the sprint end (it is only known to be done by the sprint's close).
         var completions = items
-            .Where(i => i.Status == WorkItemStatus.Done || i.Status == WorkItemStatus.Released)
+            .Where(i => i.Status == WorkItemStatus.Done)
             .Select(i => new
             {
                 Points = i.StoryPoints ?? 0m,
@@ -99,7 +99,7 @@ public class ChartAppService : DevTrackerAppService, IChartAppService
         var completedItems = await _workItemRepository.GetListAsync(
             w => w.ProjectId == projectId
                  && w.SprintId.HasValue
-                 && (w.Status == WorkItemStatus.Done || w.Status == WorkItemStatus.Released));
+                 && (w.Status == WorkItemStatus.Done));
 
         var pointsBySprint = completedItems
             .GroupBy(w => w.SprintId!.Value)

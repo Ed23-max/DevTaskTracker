@@ -30,6 +30,51 @@ public class WorkItemDto : FullAuditedEntityDto<Guid>
     public int Order { get; set; }
     public string? ExternalCode { get; set; }
     public string? AcceptanceCriteria { get; set; }
+
+    // Estimate negotiation.
+    public int? ProposedEstimateMinutes { get; set; }
+    public Guid? ProposedBy { get; set; }
+    public DateTime? ProposedAt { get; set; }
+    public int? AgreedEstimateMinutes { get; set; }
+    public Guid? AgreedBy { get; set; }
+    public DateTime? AgreedAt { get; set; }
+
+    // Two-sided completion.
+    public bool DeveloperComplete { get; set; }
+    public DateTime? DeveloperCompletedAt { get; set; }
+    public Guid? DeveloperCompletedBy { get; set; }
+    public bool QaVerified { get; set; }
+    public DateTime? QaVerifiedAt { get; set; }
+    public Guid? QaVerifiedBy { get; set; }
+    public bool PoSignedOff { get; set; }
+    public DateTime? PoSignedOffAt { get; set; }
+    public Guid? PoSignedOffBy { get; set; }
+
+    public bool ClientVisible { get; set; }
+    public DateTime? LastPushedAt { get; set; }
+}
+
+public class QaFeedbackDto
+{
+    public Guid Id { get; set; }
+    public Guid WorkItemId { get; set; }
+    public Guid AuthorId { get; set; }
+    public string Text { get; set; } = string.Empty;
+    public bool Resolved { get; set; }
+    public DateTime CreationTime { get; set; }
+}
+
+public class QaRejectInput
+{
+    [Required]
+    [StringLength(DevTrackerFieldLengths.CommentMax)]
+    public string Feedback { get; set; } = string.Empty;
+}
+
+public class EstimateInput
+{
+    [Range(0, int.MaxValue)]
+    public int Minutes { get; set; }
 }
 
 public class CreateUpdateWorkItemDto
@@ -53,7 +98,7 @@ public class CreateUpdateWorkItemDto
 
     public WorkItemType Type { get; set; } = WorkItemType.Task;
 
-    public WorkItemStatus Status { get; set; } = WorkItemStatus.Backlog;
+    public WorkItemStatus Status { get; set; } = WorkItemStatus.Assigned;
 
     public WorkItemPriority Priority { get; set; } = WorkItemPriority.Medium;
 
