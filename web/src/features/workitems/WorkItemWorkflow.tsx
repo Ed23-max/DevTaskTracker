@@ -74,10 +74,11 @@ export function WorkItemWorkflow({ item }: { item: WorkItemDto }) {
     item.status === WorkItemStatus.ReadyForTesting ||
     item.status === WorkItemStatus.InQa;
   const showMarkDev = canDev && !item.developerComplete;
-  const showQaVerify =
-    canQaVerify && item.developerComplete && !item.qaVerified && inQaPipeline;
-  const showQaReject =
-    canQaReject && item.developerComplete && !item.qaVerified && inQaPipeline;
+  // QA can verify or reject any item that has reached the QA pipeline, whether or not
+  // the developer formally marked it developer-complete — the backend treats QA's
+  // verdict as independent (QaVerify -> QA Certified, QaReject -> bounce to In Dev).
+  const showQaVerify = canQaVerify && !item.qaVerified && inQaPipeline;
+  const showQaReject = canQaReject && !item.qaVerified && inQaPipeline;
   const showPo = canPo && item.qaVerified && !item.poSignedOff;
 
   const hasAnyAction =

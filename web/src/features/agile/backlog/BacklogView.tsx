@@ -97,13 +97,16 @@ export function BacklogView({ projectId }: BacklogViewProps) {
   const queryClient = useQueryClient();
   const { hasPermission } = useAuth();
   const canEdit = hasPermission(POLICIES.workItemEdit);
+  // The backlog itself reads work items (a permission everyone has), but the
+  // sprint picker needs the Sprints permission — gate it so it never 403s.
+  const canViewSprints = hasPermission('DevTracker.Agile.Sprints');
 
   const query = useWorkItems(projectId, {
     status: WorkItemStatus.Pending,
     maxResultCount: 500,
     sorting: 'order',
   });
-  const sprintsQuery = useSprints(projectId);
+  const sprintsQuery = useSprints(projectId, { enabled: canViewSprints });
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),

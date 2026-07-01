@@ -48,9 +48,10 @@ export function RoadmapView({ projectId }: RoadmapViewProps) {
   const api = useApi();
   const queryClient = useQueryClient();
   const { hasPermission } = useAuth();
+  const canView = hasPermission('DevTracker.Agile.Roadmaps');
   const canManage = hasPermission(POLICIES.roadmapManage);
 
-  const query = useRoadmaps(projectId);
+  const query = useRoadmaps(projectId, { enabled: canView });
   const roadmaps = query.data?.items ?? [];
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -89,6 +90,14 @@ export function RoadmapView({ projectId }: RoadmapViewProps) {
     setModalOpen(true);
   }
 
+  if (!canView)
+    return (
+      <EmptyState
+        icon={MapIcon}
+        title="No access to roadmaps"
+        description="You don't have permission to view roadmaps for this project."
+      />
+    );
   if (query.isLoading) return <LoadingPanel label="Loading roadmaps…" />;
   if (query.isError)
     return <ErrorPanel error={query.error} onRetry={() => query.refetch()} />;

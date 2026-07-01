@@ -201,10 +201,11 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
   const openItem = (id: string) => navigate(`/work-items?workItemId=${id}`);
   const queryClient = useQueryClient();
   const { hasPermission } = useAuth();
+  const canViewBoard = hasPermission('DevTracker.Agile.Boards');
   const canManageBoard = hasPermission(POLICIES.boardManage);
   const canMove = hasPermission(POLICIES.workItemMove);
 
-  const boardsQuery = useBoards(projectId);
+  const boardsQuery = useBoards(projectId, { enabled: canViewBoard });
   const board: BoardDto | null = boardsQuery.data?.items?.[0] ?? null;
 
   // Scope the board to the current sprint (defaults to the active sprint).
@@ -213,6 +214,7 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
   const query = useWorkItems(projectId, {
     maxResultCount: 500,
     sprintId: sprintScope.sprintId,
+    enabled: canViewBoard,
   });
   const items = query.data?.items;
 
@@ -412,6 +414,14 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
     if (updates.length > 0) reorderMutation.mutate(updates);
   }
 
+  if (!canViewBoard)
+    return (
+      <EmptyState
+        icon={LayoutGrid}
+        title="No access to the board"
+        description="You don't have permission to view the board for this project."
+      />
+    );
   if (query.isLoading || boardsQuery.isLoading)
     return <LoadingPanel label="Loading board…" />;
   if (query.isError)

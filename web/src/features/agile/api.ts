@@ -34,6 +34,8 @@ export interface WorkItemQueryParams {
   sprintId?: string;
   maxResultCount?: number;
   sorting?: string;
+  /** When false, the query is disabled (e.g. the caller lacks permission). */
+  enabled?: boolean;
 }
 
 export function useWorkItems(
@@ -41,7 +43,8 @@ export function useWorkItems(
   params: WorkItemQueryParams = {},
 ) {
   const api = useApi();
-  const { status, sprintId, maxResultCount = 500, sorting } = params;
+  const { status, sprintId, maxResultCount = 500, sorting, enabled = true } =
+    params;
   return useQuery({
     queryKey: agileKeys.workItems(projectId ?? '', {
       status,
@@ -49,7 +52,7 @@ export function useWorkItems(
       maxResultCount,
       sorting,
     }),
-    enabled: !!projectId,
+    enabled: enabled && !!projectId,
     queryFn: () =>
       api.get<PagedResult<WorkItemDto>>('/app/work-item', {
         params: {
@@ -63,11 +66,15 @@ export function useWorkItems(
   });
 }
 
-export function useSprints(projectId: string | null) {
+export function useSprints(
+  projectId: string | null,
+  options: { enabled?: boolean } = {},
+) {
   const api = useApi();
+  const { enabled = true } = options;
   return useQuery({
     queryKey: agileKeys.sprints(projectId ?? ''),
-    enabled: !!projectId,
+    enabled: enabled && !!projectId,
     queryFn: () =>
       api.get<PagedResult<SprintDto>>('/app/sprint', {
         params: { ProjectId: projectId, MaxResultCount: 100, Sorting: 'order' },
@@ -95,11 +102,15 @@ export function useVelocity(projectId: string | null) {
   });
 }
 
-export function useRoadmaps(projectId: string | null) {
+export function useRoadmaps(
+  projectId: string | null,
+  options: { enabled?: boolean } = {},
+) {
   const api = useApi();
+  const { enabled = true } = options;
   return useQuery({
     queryKey: agileKeys.roadmaps(projectId ?? ''),
-    enabled: !!projectId,
+    enabled: enabled && !!projectId,
     queryFn: () =>
       api.get<PagedResult<RoadmapDto>>('/app/roadmap', {
         params: { ProjectId: projectId, MaxResultCount: 100 },
@@ -107,11 +118,15 @@ export function useRoadmaps(projectId: string | null) {
   });
 }
 
-export function useBoards(projectId: string | null) {
+export function useBoards(
+  projectId: string | null,
+  options: { enabled?: boolean } = {},
+) {
   const api = useApi();
+  const { enabled = true } = options;
   return useQuery({
     queryKey: agileKeys.boards(projectId ?? ''),
-    enabled: !!projectId,
+    enabled: enabled && !!projectId,
     queryFn: () =>
       api.get<PagedResult<BoardDto>>('/app/board', {
         params: { ProjectId: projectId, MaxResultCount: 100 },

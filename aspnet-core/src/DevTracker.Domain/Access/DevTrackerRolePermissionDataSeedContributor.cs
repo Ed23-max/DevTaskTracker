@@ -155,7 +155,7 @@ public class DevTrackerRolePermissionDataSeedContributor : IDataSeedContributor,
                 .Concat(new[] { $"{C}.Activity" })
                 .Concat(new[] { $"{E}.Standups", $"{E}.Dashboards" })
                 .Concat(Under($"{E}.Notifications"))
-                .Concat(new[] { $"{AG}.Boards", $"{AG}.Charts" }),
+                .Concat(new[] { $"{AG}.Boards", $"{AG}.Sprints", $"{AG}.Charts" }),
 
             // Design work items + mockups.
             [DevTrackerRoles.Designer] = WorkItems("", "Create", "Update")

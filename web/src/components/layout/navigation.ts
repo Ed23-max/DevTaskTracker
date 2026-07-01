@@ -42,9 +42,21 @@ export const navItems: NavItem[] = [
   },
   { label: 'Projects', to: '/projects', icon: FolderKanban, section: 'Delivery' },
   { label: 'Work Items', to: '/work-items', icon: CheckSquare, section: 'Delivery' },
-  { label: 'Board', to: '/board', icon: Columns3, section: 'Delivery' },
+  {
+    label: 'Board',
+    to: '/board',
+    icon: Columns3,
+    section: 'Delivery',
+    permission: 'DevTracker.Agile.Boards',
+  },
   { label: 'Backlog', to: '/backlog', icon: ListTodo, section: 'Delivery' },
-  { label: 'Sprints', to: '/sprints', icon: Timer, section: 'Delivery' },
+  {
+    label: 'Sprints',
+    to: '/sprints',
+    icon: Timer,
+    section: 'Delivery',
+    permission: 'DevTracker.Agile.Sprints',
+  },
   {
     label: 'Roadmap',
     to: '/roadmap',

@@ -65,12 +65,13 @@ export function SprintsView({ projectId }: SprintsViewProps) {
   const queryClient = useQueryClient();
   const { hasPermission } = useAuth();
   const api = useApi();
+  const canView = hasPermission('DevTracker.Agile.Sprints');
   const canCreate = hasPermission(POLICIES.sprintCreate);
   const canEdit = hasPermission(POLICIES.sprintEdit);
   const canManage = hasPermission(POLICIES.sprintManage);
   const canDelete = hasPermission(POLICIES.sprintDelete);
 
-  const query = useSprints(projectId);
+  const query = useSprints(projectId, { enabled: canView });
   const sprints = useMemo(
     () => [...(query.data?.items ?? [])].sort((a, b) => a.order - b.order),
     [query.data],
@@ -105,6 +106,14 @@ export function SprintsView({ projectId }: SprintsViewProps) {
     setModalOpen(true);
   }
 
+  if (!canView)
+    return (
+      <EmptyState
+        icon={Timer}
+        title="No access to sprints"
+        description="You don't have permission to view sprints for this project."
+      />
+    );
   if (query.isLoading) return <LoadingPanel label="Loading sprints…" />;
   if (query.isError)
     return <ErrorPanel error={query.error} onRetry={() => query.refetch()} />;

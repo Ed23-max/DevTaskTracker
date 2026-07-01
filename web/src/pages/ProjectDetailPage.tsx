@@ -8,6 +8,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { useProject } from '@/features/hierarchy/hooks';
 import { ProcessesPanel } from '@/features/hierarchy/ProcessesPanel';
 import { ModulesPanel } from '@/features/hierarchy/ModulesPanel';
+import { ProjectMembersTab } from '@/features/hierarchy/ProjectMembersTab';
 import {
   CONTAINER_STATUS_LABELS,
   CONTAINER_STATUS_VARIANTS,
@@ -18,7 +19,7 @@ import { WorkItemDrawer } from '@/features/workitems/WorkItemDrawer';
 import { WorkItemCreateModal } from '@/features/workitems/WorkItemCreateModal';
 import { ProjectActivityTab, ProjectFilesTab } from '@/features/workitems';
 
-const TABS = ['Processes', 'Modules', 'Work Items', 'Files', 'Activity'] as const;
+const TABS = ['Processes', 'Modules', 'Work Items', 'Members', 'Files', 'Activity'] as const;
 type Tab = (typeof TABS)[number];
 
 export function ProjectDetailPage() {
@@ -133,6 +134,7 @@ export function ProjectDetailPage() {
 
       {tab === 'Processes' && id && <ProcessesPanel projectId={id} />}
       {tab === 'Modules' && id && <ModulesPanel projectId={id} />}
+      {tab === 'Members' && id && <ProjectMembersTab projectId={id} />}
       {tab === 'Files' && id && <ProjectFilesTab projectId={id} />}
       {tab === 'Activity' && id && <ProjectActivityTab projectId={id} />}
 
