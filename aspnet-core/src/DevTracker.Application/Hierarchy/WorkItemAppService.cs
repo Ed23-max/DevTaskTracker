@@ -26,17 +26,20 @@ public class WorkItemAppService
     private readonly IRepository<ActivityLog, Guid> _activityLogRepository;
     private readonly IRepository<QaFeedback, Guid> _qaFeedbackRepository;
     private readonly IJsonSerializer _jsonSerializer;
+    private readonly IWorkItemScopeProvider _scopeProvider;
 
     public WorkItemAppService(
         IRepository<WorkItem, Guid> repository,
         IRepository<ActivityLog, Guid> activityLogRepository,
         IRepository<QaFeedback, Guid> qaFeedbackRepository,
-        IJsonSerializer jsonSerializer)
+        IJsonSerializer jsonSerializer,
+        IWorkItemScopeProvider scopeProvider)
         : base(repository)
     {
         _activityLogRepository = activityLogRepository;
         _qaFeedbackRepository = qaFeedbackRepository;
         _jsonSerializer = jsonSerializer;
+        _scopeProvider = scopeProvider;
         LocalizationResource = typeof(DevTrackerResource);
         GetPolicyName = HierarchyPermissions.WorkItems.Default;
         GetListPolicyName = HierarchyPermissions.WorkItems.Default;
@@ -48,6 +51,25 @@ public class WorkItemAppService
     protected override async Task<IQueryable<WorkItem>> CreateFilteredQueryAsync(GetWorkItemListInput input)
     {
         var query = await base.CreateFilteredQueryAsync(input);
+
+        // Server-side visibility scoping (Priority 5): a user without ViewAll sees only work
+        // items in a project they may see (member/owner) or items assigned to them. The
+        // AssigneeId query param (applied below) is a FILTER, never the security boundary.
+        var scope = await _scopeProvider.GetScopeAsync();
+        if (!scope.ViewAll)
+        {
+            var allowedProjectIds = scope.AllowedProjectIds;
+            var currentUserId = scope.UserId;
+            query = query.Where(x => allowedProjectIds.Contains(x.ProjectId) || x.AssigneeId == currentUserId);
+        }
+
+        // Client/Guest boundary (Priority 11): half-finished work must never reach a client;
+        // restrict to client-visible items regardless of project membership.
+        if (scope.ClientVisibleOnly)
+        {
+            query = query.Where(x => x.ClientVisible);
+        }
+
         return query
             .WhereIf(input.ProjectId.HasValue, x => x.ProjectId == input.ProjectId!.Value)
             .WhereIf(input.ModuleId.HasValue, x => x.ModuleId == input.ModuleId!.Value)
@@ -128,6 +150,15 @@ public class WorkItemAppService
             From = previousAssigneeId,
             To = entity.AssigneeId
         });
+
+        // P6: notify the newly assigned user. Resolved lazily so this integration-owned
+        // service's constructor is unchanged; the dispatcher is resilient and never throws.
+        if (assigneeId.HasValue && assigneeId != previousAssigneeId)
+        {
+            await LazyServiceProvider
+                .LazyGetRequiredService<Engagement.Notifications.WorkItemNotificationDispatcher>()
+                .NotifyAssignedAsync(entity.Id, assigneeId.Value);
+        }
 
         return await MapToGetOutputDtoAsync(entity);
     }

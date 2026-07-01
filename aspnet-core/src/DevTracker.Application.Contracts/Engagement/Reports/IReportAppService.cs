@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using DevTracker.Hierarchy;
 using Volo.Abp.Application.Services;
 
 namespace DevTracker.Engagement.Reports;
@@ -11,8 +12,14 @@ namespace DevTracker.Engagement.Reports;
 /// </summary>
 public interface IReportAppService : IApplicationService
 {
-    /// <summary>Overall progress: totals, per-status counts and % done.</summary>
+    /// <summary>Overall progress: totals, per-status counts, % done and the two-sided %developed/%verified.</summary>
     Task<ProjectProgressDto> GetProjectProgressAsync(Guid projectId);
+
+    /// <summary>
+    /// The two-sided hierarchical progress roll-up for a project (overall + per-process breakdown),
+    /// distinguishing % Developed from % Verified &amp; Validated. For the management dashboard.
+    /// </summary>
+    Task<ProjectProgressRollupDto> GetProjectProgressRollupAsync(Guid projectId);
 
     /// <summary>Open work count and story points per assignee.</summary>
     Task<WorkloadDto> GetWorkloadAsync(Guid projectId);

@@ -86,6 +86,39 @@ export interface WorkItemDto extends AuditedEntity {
   milestoneId: string | null;
   order: number;
   externalCode: string | null;
+
+  // --- Estimate negotiation (proposed → agreed) ------------------------------
+  proposedEstimateMinutes: number | null;
+  proposedBy: string | null;
+  proposedAt: string | null;
+  agreedEstimateMinutes: number | null;
+  agreedBy: string | null;
+  agreedAt: string | null;
+
+  // --- Two-sided completion --------------------------------------------------
+  developerComplete: boolean;
+  developerCompletedAt: string | null;
+  developerCompletedBy: string | null;
+  qaVerified: boolean;
+  qaVerifiedAt: string | null;
+  qaVerifiedBy: string | null;
+  poSignedOff: boolean;
+  poSignedOffAt: string | null;
+  poSignedOffBy: string | null;
+
+  // --- Client visibility / cadence -------------------------------------------
+  clientVisible: boolean;
+  lastPushedAt: string | null;
+}
+
+/** A QA rejection / bug-bounce note attached to a work item. */
+export interface QaFeedbackDto {
+  id: string;
+  workItemId: string;
+  authorId: string | null;
+  text: string | null;
+  resolved: boolean;
+  creationTime: string;
 }
 
 export interface CreateUpdateWorkItemDto {

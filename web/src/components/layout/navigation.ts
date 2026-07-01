@@ -14,6 +14,11 @@ import {
   Bell,
   Settings,
   ShieldCheck,
+  ClipboardList,
+  Gauge,
+  GitCommitHorizontal,
+  CalendarClock,
+  FileStack,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -29,6 +34,7 @@ export interface NavItem {
 
 export const navItems: NavItem[] = [
   { label: 'Dashboard', to: '/', icon: LayoutDashboard, section: 'Overview' },
+  { label: 'My Work', to: '/my-work', icon: ClipboardList, section: 'Overview' },
   {
     label: 'Workspaces',
     to: '/workspaces',
@@ -55,7 +61,21 @@ export const navItems: NavItem[] = [
     section: 'Delivery',
     permission: 'DevTracker.Agile.Milestones',
   },
+  {
+    label: 'Templates',
+    to: '/templates',
+    icon: FileStack,
+    section: 'Delivery',
+    permission: 'DevTracker.Templates',
+  },
   { label: 'Standups', to: '/standups', icon: Users, section: 'Collaboration' },
+  {
+    label: 'Walkthroughs',
+    to: '/walkthroughs',
+    icon: CalendarClock,
+    section: 'Collaboration',
+    permission: 'DevTracker.Walkthroughs',
+  },
   {
     label: 'Teams',
     to: '/teams',
@@ -70,6 +90,27 @@ export const navItems: NavItem[] = [
     icon: BarChart3,
     section: 'Insights',
     permission: 'DevTracker.Engagement.Reports',
+  },
+  {
+    label: 'Management',
+    to: '/management',
+    icon: Gauge,
+    section: 'Insights',
+    permission: 'DevTracker.Engagement.Reports',
+  },
+  {
+    label: 'Team Lead',
+    to: '/team-lead',
+    icon: UsersRound,
+    section: 'Insights',
+    permission: 'DevTracker.Hierarchy.ViewAll',
+  },
+  {
+    label: 'Activity Feed',
+    to: '/activity',
+    icon: GitCommitHorizontal,
+    section: 'Insights',
+    permission: 'DevTracker.Git.Commits',
   },
   {
     label: 'Administration',

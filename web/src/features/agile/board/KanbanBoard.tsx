@@ -22,6 +22,7 @@ import { Badge, Button, EmptyState } from '@/components/ui';
 import { useApi } from '@/lib/useApi';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/features/auth';
+import { useSprintScope } from '@/features/delivery';
 import { agileKeys, useBoards, useWorkItems } from '../api';
 import { MOVE_POLICY_BY_STATUS, POLICIES, STATUS_COLUMNS } from '../constants';
 import { ErrorPanel, LoadingPanel } from '../shared';
@@ -193,7 +194,13 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
   const boardsQuery = useBoards(projectId);
   const board: BoardDto | null = boardsQuery.data?.items?.[0] ?? null;
 
-  const query = useWorkItems(projectId, { maxResultCount: 500 });
+  // Scope the board to the current sprint (defaults to the active sprint).
+  const sprintScope = useSprintScope(projectId);
+
+  const query = useWorkItems(projectId, {
+    maxResultCount: 500,
+    sprintId: sprintScope.sprintId,
+  });
   const items = query.data?.items;
 
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -397,18 +404,23 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
   if (query.isError)
     return <ErrorPanel error={query.error} onRetry={() => query.refetch()} />;
 
-  const header = canManageBoard ? (
-    <div className="mb-4 flex items-center justify-between">
-      <p className="text-sm text-muted-foreground">
-        {board
-          ? `Board: ${board.title ?? 'Untitled'}`
-          : 'Using the default status columns.'}
-      </p>
-      <Button variant="outline" size="sm" onClick={() => setConfigOpen(true)}>
-        <Settings2 className="h-4 w-4" /> Configure board
-      </Button>
+  const header = (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center gap-3">
+        {sprintScope.control}
+        <p className="text-sm text-muted-foreground">
+          {board
+            ? `Board: ${board.title ?? 'Untitled'}`
+            : 'Using the default status columns.'}
+        </p>
+      </div>
+      {canManageBoard && (
+        <Button variant="outline" size="sm" onClick={() => setConfigOpen(true)}>
+          <Settings2 className="h-4 w-4" /> Configure board
+        </Button>
+      )}
     </div>
-  ) : null;
+  );
 
   const configModal = (
     <BoardConfigModal

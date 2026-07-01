@@ -11,6 +11,9 @@
     "DevTracker:Hierarchy:003": "Estimates and time values can't be negative.",
     "DevTracker:Hierarchy:004": "A QA rejection must include feedback explaining what needs fixing.",
 
+    "Setting:Progress.DeveloperCompleteWeight": "Developer-complete partial credit",
+    "Setting:Progress.DeveloperCompleteWeight.Description": "The fraction (0..1) of progress credited to a work item that developers report complete but QA has not yet verified. Default 0.5 (~50%). QA-verified work always counts 100%; not-yet-developed work counts 0%.",
+
     "DevTracker:Collaboration:010": "A work item can't be linked to itself.",
     "DevTracker:Collaboration:011": "That link already exists between these two work items.",
     "DevTracker:Collaboration:020": "You're already watching this item.",
@@ -35,6 +38,16 @@
     "DevTracker.Organization:InvitationExpired": "This invitation has expired.",
     "DevTracker.Organization:InvitationNotPending": "This invitation has already been accepted, declined or revoked.",
     "DevTracker.Organization:SkillNotFound": "That skill couldn't be found on this profile.",
-    "DevTracker.Organization:TeamMemberNotFound": "That team member couldn't be found."
+    "DevTracker.Organization:TeamMemberNotFound": "That team member couldn't be found.",
+
+    "Permission:Templates": "Process Templates",
+    "Permission:Templates.Create": "Create templates",
+    "Permission:Templates.Update": "Edit templates",
+    "Permission:Templates.Delete": "Delete templates",
+    "Permission:Templates.Instantiate": "Instantiate onto a project",
+
+    "Permission:DevTracker.Git": "Git Integration",
+    "Permission:DevTracker.Git.Commits": "Commits & Push Activity",
+    "Permission:DevTracker.Git.Commits.Manage": "Manage Commits"
   }
 }

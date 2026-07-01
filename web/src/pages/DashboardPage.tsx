@@ -36,6 +36,7 @@ import {
 } from '@/components/ui';
 import { useApi } from '@/lib/useApi';
 import { useAuth } from '@/features/auth';
+import { TwoSidedProgress, splitFromStatusCounts } from '@/features/delivery';
 import { ProjectSelector } from '@/features/engagement/ProjectSelector';
 import { useProjects, useSelectedProject } from '@/features/engagement/useProjects';
 import { useMemberLookup } from '@/features/engagement/useMemberLookup';
@@ -51,7 +52,7 @@ import {
   type WorkItemSummaryDto,
 } from '@/features/engagement/types';
 
-const OPEN_STATUSES = new Set([0, 1, 2, 3, 4]); // everything before Done/Released
+const OPEN_STATUSES = new Set([0, 1, 2, 3, 4, 5, 6, 7]); // everything before Done (8)
 
 function timeAgo(value: string): string {
   try {
@@ -386,6 +387,47 @@ function ProjectDashboard({ projectId }: { projectId: string }) {
           hint="Blocked by another item"
         />
       </div>
+
+      {/* Two-sided completion — Developed vs. Verified & Validated (never merged) */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Completion — Developed vs. Verified &amp; Validated</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {(() => {
+            const split =
+              d.percentDeveloped != null && d.percentVerified != null
+                ? {
+                    percentDeveloped: d.percentDeveloped,
+                    percentVerified: d.percentVerified,
+                    developedCount: d.developedCount ?? undefined,
+                    verifiedCount: d.verifiedCount ?? undefined,
+                  }
+                : (() => {
+                    const s = splitFromStatusCounts(d.statusCounts);
+                    return {
+                      percentDeveloped: s.percentDeveloped,
+                      percentVerified: s.percentVerified,
+                      developedCount: s.developedCount,
+                      verifiedCount: s.verifiedCount,
+                    };
+                  })();
+            return (
+              <TwoSidedProgress
+                percentDeveloped={split.percentDeveloped}
+                percentVerified={split.percentVerified}
+                developedCount={split.developedCount ?? undefined}
+                verifiedCount={split.verifiedCount ?? undefined}
+                totalCount={d.totalCount}
+              />
+            );
+          })()}
+          <p className="mt-3 text-xs text-muted-foreground">
+            Nothing counts as delivered until QA has verified it. The two figures
+            are tracked separately, never merged.
+          </p>
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Workload */}

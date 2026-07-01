@@ -24,6 +24,20 @@ public class ChartAppService : DevTrackerAppService, IChartAppService
         _workItemRepository = workItemRepository;
     }
 
+    /// <summary>
+    /// Planning weight for a work item: the AGREED estimate in minutes when the set uses agreed
+    /// estimates, otherwise the item's story points. Keeps burndown/velocity consistent within a scope.
+    /// </summary>
+    private static decimal ItemWeight(DevTracker.Hierarchy.WorkItem item, bool useAgreed)
+    {
+        if (useAgreed && item.AgreedEstimateMinutes.HasValue)
+        {
+            return item.AgreedEstimateMinutes.Value;
+        }
+
+        return item.StoryPoints ?? 0m;
+    }
+
     public virtual async Task<List<BurndownPointDto>> GetBurndownAsync(Guid sprintId)
     {
         var sprint = await _sprintRepository.GetAsync(sprintId);
@@ -46,8 +60,13 @@ public class ChartAppService : DevTrackerAppService, IChartAppService
         // Fetch the sprint's work items to memory, then compute the daily series in C#.
         var items = await _workItemRepository.GetListAsync(w => w.SprintId == sprintId);
 
-        var totalPoints = items.Sum(i => i.StoryPoints ?? 0m);
-        var committed = sprint.CommittedPoints ?? totalPoints;
+        // Weight planning by the AGREED estimate where available; fall back to story points.
+        var useAgreed = items.Any(i => i.AgreedEstimateMinutes.HasValue);
+
+        var totalPoints = items.Sum(i => ItemWeight(i, useAgreed));
+        // When weighting by agreed-estimate minutes, sprint.CommittedPoints (in story points) is a
+        // different unit, so use the total agreed weight as the committed baseline.
+        var committed = useAgreed ? totalPoints : (sprint.CommittedPoints ?? totalPoints);
 
         // Effective completion day for a done/released item: its due date when set,
         // otherwise the sprint end (it is only known to be done by the sprint's close).
@@ -55,7 +74,7 @@ public class ChartAppService : DevTrackerAppService, IChartAppService
             .Where(i => i.Status == WorkItemStatus.Done)
             .Select(i => new
             {
-                Points = i.StoryPoints ?? 0m,
+                Points = ItemWeight(i, useAgreed),
                 CompletedOn = (i.DueDate?.Date ?? end)
             })
             .ToList();
@@ -101,9 +120,12 @@ public class ChartAppService : DevTrackerAppService, IChartAppService
                  && w.SprintId.HasValue
                  && (w.Status == WorkItemStatus.Done));
 
+        // Weight completed work by the AGREED estimate where available; fall back to story points.
+        var useAgreed = completedItems.Any(i => i.AgreedEstimateMinutes.HasValue);
+
         var pointsBySprint = completedItems
             .GroupBy(w => w.SprintId!.Value)
-            .ToDictionary(g => g.Key, g => g.Sum(w => w.StoryPoints ?? 0m));
+            .ToDictionary(g => g.Key, g => g.Sum(w => ItemWeight(w, useAgreed)));
 
         foreach (var sprint in sprints.OrderBy(s => s.Order).ThenBy(s => s.StartDate))
         {

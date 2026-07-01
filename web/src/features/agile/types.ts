@@ -108,6 +108,12 @@ export interface WorkItemDto {
   milestoneId: string | null;
   order: number;
   externalCode: string | null;
+  // Two-sided completion (Phase 2) — read-only here for board/card display.
+  developerComplete?: boolean;
+  qaVerified?: boolean;
+  poSignedOff?: boolean;
+  clientVisible?: boolean;
+  lastPushedAt?: string | null;
 }
 
 /** Body for POST/PUT /api/app/work-item. */

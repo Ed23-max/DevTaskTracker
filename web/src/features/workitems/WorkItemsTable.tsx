@@ -3,6 +3,7 @@ import { Avatar, Badge } from '@/components/ui';
 import { useUserMap } from '@/features/hierarchy/useUsers';
 import { userDisplayName } from '@/features/hierarchy/types';
 import { useWorkItemLabels } from './hooks';
+import { CompletionIndicators } from './CompletionIndicators';
 import { LabelChip } from './WorkItemCollab';
 import {
   PRIORITY_LABELS,
@@ -45,6 +46,7 @@ export function WorkItemsTable({
             <th className="px-4 py-2.5 font-medium">Title</th>
             <th className="px-4 py-2.5 font-medium">Type</th>
             <th className="px-4 py-2.5 font-medium">Status</th>
+            <th className="px-4 py-2.5 font-medium">Completion</th>
             <th className="px-4 py-2.5 font-medium">Priority</th>
             <th className="px-4 py-2.5 font-medium">Assignee</th>
             <th className="px-4 py-2.5 font-medium">Due</th>
@@ -70,6 +72,9 @@ export function WorkItemsTable({
                   <Badge variant={STATUS_VARIANTS[wi.status]}>
                     {STATUS_LABELS[wi.status]}
                   </Badge>
+                </td>
+                <td className="px-4 py-3">
+                  <CompletionIndicators item={wi} showClientVisible />
                 </td>
                 <td className="px-4 py-3">
                   <Badge variant={PRIORITY_VARIANTS[wi.priority]}>

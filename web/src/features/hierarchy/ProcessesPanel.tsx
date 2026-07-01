@@ -5,6 +5,7 @@ import {
   ArrowDown,
   ArrowUp,
   MoreVertical,
+  Paperclip,
   Pencil,
   Plus,
   Trash2,
@@ -24,6 +25,7 @@ import {
 } from '@/components/ui';
 import { toastError, toastSuccess } from '@/features/common';
 import { useAuth } from '@/features/auth/auth-context';
+import { ContextResourcesModal } from '@/features/attachments';
 import { ProcessModuleModal } from './ProcessModuleModal';
 import { useUserMap } from './useUsers';
 import {
@@ -48,9 +50,13 @@ export function ProcessesPanel({ projectId }: { projectId: string }) {
   const canDelete = hasPermission('DevTracker.Hierarchy.Processes.Delete');
   const canArchive = hasPermission('DevTracker.Hierarchy.Processes.Archive');
   const canRestore = hasPermission('DevTracker.Hierarchy.Processes.Restore');
+  const canViewResources =
+    hasPermission('DevTracker.Collaboration.Attachments') ||
+    hasPermission('DevTracker.Collaboration.ReferenceLinks');
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ProcessDto | null>(null);
+  const [resourcesTarget, setResourcesTarget] = useState<ProcessDto | null>(null);
 
   const processes = useProcesses(projectId);
   const del = useDeleteProcess(projectId);
@@ -214,6 +220,17 @@ export function ProcessesPanel({ projectId }: { projectId: string }) {
                     <Avatar size="sm" name={userDisplayName(userMap.get(pr.ownerId))} />
                   )}
 
+                  {canViewResources && (
+                    <button
+                      onClick={() => setResourcesTarget(pr)}
+                      className="rounded-md p-1.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                      aria-label="Process resources"
+                      title="Attachments & reference links"
+                    >
+                      <Paperclip className="h-4 w-4" />
+                    </button>
+                  )}
+
                   {(canEdit || canDelete || canArchive || canRestore) && (
                     <Dropdown
                       trigger={({ toggle }) => (
@@ -290,6 +307,17 @@ export function ProcessesPanel({ projectId }: { projectId: string }) {
           kind="process"
           projectId={projectId}
           process={editing}
+        />
+      )}
+
+      {resourcesTarget && (
+        <ContextResourcesModal
+          open
+          onClose={() => setResourcesTarget(null)}
+          entityType="Process"
+          entityId={resourcesTarget.id}
+          title={resourcesTarget.title ?? 'Process'}
+          showReferences
         />
       )}
     </div>

@@ -17,6 +17,7 @@ public class ProjectDto : FullAuditedEntityDto<Guid>
     public DateTime? StartDate { get; set; }
     public DateTime? DueDate { get; set; }
     public DateTime? CompletedDate { get; set; }
+    public DateTime? LastDeployedAt { get; set; }
 }
 
 public class CreateUpdateProjectDto

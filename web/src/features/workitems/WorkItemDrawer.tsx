@@ -22,6 +22,7 @@ import {
   useWorkItemLabels,
 } from './hooks';
 import {
+  MOVE_POLICY_BY_STATUS,
   PRIORITY_LABELS,
   PRIORITY_OPTIONS,
   PRIORITY_VARIANTS,
@@ -33,7 +34,12 @@ import {
   TYPE_LABELS,
   TYPE_OPTIONS,
   TYPE_VARIANTS,
+  WORKITEM_MOVE_POLICY,
 } from './constants';
+import { CompletionIndicators } from './CompletionIndicators';
+import { WorkItemWorkflow } from './WorkItemWorkflow';
+import { ReferenceLinksPanel } from '@/features/references';
+import { CommitsPanel } from '@/features/git';
 import {
   ActivityTab,
   AttachmentsTab,
@@ -61,6 +67,8 @@ const TABS = [
   'Watchers',
   'Checklists',
   'Attachments',
+  'References',
+  'Commits',
   'Time',
   'Activity',
 ] as const;
@@ -100,6 +108,11 @@ export function WorkItemDrawer({
   const canUpdate = hasPermission('DevTracker.Hierarchy.WorkItems.Update');
   const canDelete = hasPermission('DevTracker.Hierarchy.WorkItems.Delete');
   const canWatch = hasPermission('DevTracker.Collaboration.Watchers.Manage');
+
+  // Per-target status gating — mirrors the Kanban board's MOVE_POLICY map so the
+  // dropdown only offers transitions the user is actually permitted to make.
+  const canMoveToStatus = (target: WorkItemStatus): boolean =>
+    hasPermission(MOVE_POLICY_BY_STATUS[target] ?? WORKITEM_MOVE_POLICY);
 
   // Internal navigation stack for drill-down (parent/child/linked items).
   const [stack, setStack] = useState<string[]>([]);
@@ -242,6 +255,7 @@ export function WorkItemDrawer({
                   <Badge variant={PRIORITY_VARIANTS[item.priority]}>
                     {PRIORITY_LABELS[item.priority]}
                   </Badge>
+                  <CompletionIndicators item={item} showClientVisible />
                 </div>
                 <div className="flex items-center gap-1">
                   {canWatch && (
@@ -295,6 +309,10 @@ export function WorkItemDrawer({
             </div>
 
             <div className="flex-1 overflow-y-auto">
+              {/* Two-sided completion + QA/PO workflow, estimate negotiation,
+                  and QA feedback — surfaced prominently above the editable form. */}
+              <WorkItemWorkflow item={item} />
+
               {/* Editable details */}
               <form
                 onSubmit={handleSubmit(onSaveDetails)}
@@ -321,13 +339,15 @@ export function WorkItemDrawer({
                         })
                       }
                     >
-                      {/* The workflow only permits moving one step at a time or
-                          back to Backlog, so only offer valid next states. */}
+                      {/* Offer the current status, adjacent steps, and the bug
+                          bounce (InQa→InDevelopment) — but only targets the user
+                          is permitted to move to (per MOVE_POLICY_BY_STATUS). */}
                       {STATUS_OPTIONS.filter(
                         (s) =>
                           s === item.status ||
-                          s === WorkItemStatus.InDevelopment ||
-                          Math.abs(s - item.status) === 1,
+                          ((s === WorkItemStatus.InDevelopment ||
+                            Math.abs(s - item.status) === 1) &&
+                            canMoveToStatus(s)),
                       ).map((s) => (
                         <option key={s} value={s}>
                           {STATUS_LABELS[s]}
@@ -454,6 +474,9 @@ export function WorkItemDrawer({
                   </Field>
                 </div>
 
+                <p className="text-xs font-medium text-muted-foreground">
+                  Actual tracking (separate from the proposed / agreed estimate above)
+                </p>
                 <div className="grid grid-cols-4 gap-3">
                   <Field label="Points" htmlFor="wi-points">
                     <input
@@ -465,7 +488,7 @@ export function WorkItemDrawer({
                       {...register('storyPoints')}
                     />
                   </Field>
-                  <Field label="Est (min)" htmlFor="wi-est">
+                  <Field label="Orig est (min)" htmlFor="wi-est">
                     <input
                       id="wi-est"
                       type="number"
@@ -474,7 +497,7 @@ export function WorkItemDrawer({
                       {...register('originalEstimateMinutes')}
                     />
                   </Field>
-                  <Field label="Rem (min)" htmlFor="wi-rem">
+                  <Field label="Remaining (min)" htmlFor="wi-rem">
                     <input
                       id="wi-rem"
                       type="number"
@@ -509,6 +532,12 @@ export function WorkItemDrawer({
                     <Avatar size="sm" name={userDisplayName(reporter)} />
                     Reported by {userDisplayName(reporter)}
                   </div>
+                  {item.lastPushedAt && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-medium text-foreground">Last pushed:</span>
+                      {new Date(item.lastPushedAt).toLocaleString()}
+                    </div>
+                  )}
                 </div>
 
                 {canUpdate && (
@@ -547,6 +576,10 @@ export function WorkItemDrawer({
                 {tab === 'Watchers' && <WatchersTab workItemId={item.id} />}
                 {tab === 'Checklists' && <ChecklistsTab workItemId={item.id} />}
                 {tab === 'Attachments' && <AttachmentsTab workItemId={item.id} />}
+                {tab === 'References' && (
+                  <ReferenceLinksPanel entityType="WorkItem" entityId={item.id} />
+                )}
+                {tab === 'Commits' && <CommitsPanel workItemId={item.id} />}
                 {tab === 'Time' && <TimeLogsTab workItemId={item.id} />}
                 {tab === 'Activity' && <ActivityTab workItemId={item.id} />}
               </div>

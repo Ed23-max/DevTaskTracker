@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using DevTracker.Localization;
@@ -15,9 +16,17 @@ public class WorkspaceAppService
     : CrudAppService<Workspace, WorkspaceDto, Guid, GetWorkspaceListInput, CreateUpdateWorkspaceDto>,
         IWorkspaceAppService
 {
-    public WorkspaceAppService(IRepository<Workspace, Guid> repository)
+    private readonly IWorkItemScopeProvider _scopeProvider;
+    private readonly IRepository<Project, Guid> _projectRepository;
+
+    public WorkspaceAppService(
+        IRepository<Workspace, Guid> repository,
+        IWorkItemScopeProvider scopeProvider,
+        IRepository<Project, Guid> projectRepository)
         : base(repository)
     {
+        _scopeProvider = scopeProvider;
+        _projectRepository = projectRepository;
         LocalizationResource = typeof(DevTrackerResource);
         GetPolicyName = HierarchyPermissions.Workspaces.Default;
         GetListPolicyName = HierarchyPermissions.Workspaces.Default;
@@ -29,6 +38,33 @@ public class WorkspaceAppService
     protected override async Task<IQueryable<Workspace>> CreateFilteredQueryAsync(GetWorkspaceListInput input)
     {
         var query = await base.CreateFilteredQueryAsync(input);
+
+        // Server-side visibility scoping (Priority 5): a user without ViewAll sees only
+        // workspaces that contain a project they may see, or workspaces they own.
+        var scope = await _scopeProvider.GetScopeAsync();
+        if (!scope.ViewAll)
+        {
+            var allowedProjectIds = scope.AllowedProjectIds;
+            var currentUserId = scope.UserId;
+
+            // Materialise the workspace ids of the allowed projects first so the filter
+            // translates to a SQL IN (...).
+            List<Guid> allowedWorkspaceIds;
+            if (allowedProjectIds.Count == 0)
+            {
+                allowedWorkspaceIds = new List<Guid>();
+            }
+            else
+            {
+                allowedWorkspaceIds = (await _projectRepository.GetListAsync(p => allowedProjectIds.Contains(p.Id)))
+                    .Select(p => p.WorkspaceId)
+                    .Distinct()
+                    .ToList();
+            }
+
+            query = query.Where(x => allowedWorkspaceIds.Contains(x.Id) || x.OwnerId == currentUserId);
+        }
+
         return query
             .WhereIf(input.Status.HasValue, x => x.Status == input.Status!.Value)
             .WhereIf(

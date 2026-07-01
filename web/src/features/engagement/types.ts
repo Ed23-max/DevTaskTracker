@@ -49,6 +49,16 @@ export interface ProjectProgressDto {
   doneCount: number;
   percentDone: number;
   statusCounts: StatusCountDto[] | null;
+  /**
+   * Two-sided completion (per meeting.md). The roll-up endpoint is being
+   * extended to return these; both may be absent at build time, in which case
+   * consumers derive them from `statusCounts` / work-item flags. Never merge
+   * the two — "Developed" and "Verified & Validated" are always distinct.
+   */
+  percentDeveloped?: number | null;
+  percentVerified?: number | null;
+  developedCount?: number | null;
+  verifiedCount?: number | null;
 }
 
 export interface WorkloadItemDto {
@@ -95,6 +105,11 @@ export interface ProjectDashboardDto {
   blockedCount: number;
   statusCounts: StatusCountDto[] | null;
   workload: WorkloadItemDto[] | null;
+  /** Two-sided completion — see ProjectProgressDto. Optional until the roll-up ships them. */
+  percentDeveloped?: number | null;
+  percentVerified?: number | null;
+  developedCount?: number | null;
+  verifiedCount?: number | null;
 }
 
 /** DevTracker.Collaboration.Activities.ActivityLogDto */
@@ -134,15 +149,20 @@ export interface SprintSummaryDto {
 
 // --- Enum label helpers -----------------------------------------------------
 
-/** WorkItemStatus: Backlog=0,Todo=1,InProgress=2,Review=3,Testing=4,Done=5,Released=6. */
+/**
+ * WorkItemStatus (delivery pipeline): Assigned=0, Pending=1, InDevelopment=2,
+ * ReadyForTesting=3, InQa=4, QaCertified=5, PoReview=6, ReadyForProduction=7, Done=8.
+ */
 export const WORK_ITEM_STATUS_LABELS: Record<number, string> = {
-  0: 'Backlog',
-  1: 'To Do',
-  2: 'In Progress',
-  3: 'In Review',
-  4: 'Testing',
-  5: 'Done',
-  6: 'Released',
+  0: 'Assigned',
+  1: 'Pending',
+  2: 'In Development',
+  3: 'Ready for Testing',
+  4: 'In QA',
+  5: 'QA Certified',
+  6: 'PO Review',
+  7: 'Ready for Production',
+  8: 'Done',
 };
 
 /** WorkItemPriority: Lowest=0,Low=1,Medium=2,High=3,Highest=4,Critical=5. */

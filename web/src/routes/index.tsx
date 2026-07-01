@@ -23,6 +23,12 @@ import { SettingsPage } from '@/pages/SettingsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { AdminPage } from '@/pages/AdminPage';
 import { AcceptInvitationPage } from '@/pages/AcceptInvitationPage';
+import { ManagementDashboardPage } from '@/pages/ManagementDashboardPage';
+import { MyWorkPage } from '@/pages/MyWorkPage';
+import { TeamLeadPage } from '@/pages/TeamLeadPage';
+import { WalkthroughsPage } from '@/pages/WalkthroughsPage';
+import { ActivityFeedPage } from '@/pages/ActivityFeedPage';
+import { TemplatesPage } from '@/pages/TemplatesPage';
 
 export const router = createBrowserRouter([
   {
@@ -54,6 +60,12 @@ export const router = createBrowserRouter([
           { path: 'standups', element: <StandupsPage /> },
           { path: 'teams', element: <TeamsPage /> },
           { path: 'reports', element: <ReportsPage /> },
+          { path: 'management', element: <ManagementDashboardPage /> },
+          { path: 'my-work', element: <MyWorkPage /> },
+          { path: 'team-lead', element: <TeamLeadPage /> },
+          { path: 'walkthroughs', element: <WalkthroughsPage /> },
+          { path: 'activity', element: <ActivityFeedPage /> },
+          { path: 'templates', element: <TemplatesPage /> },
           { path: 'notifications', element: <NotificationsPage /> },
           { path: 'settings', element: <SettingsPage /> },
           { path: 'profile', element: <ProfilePage /> },

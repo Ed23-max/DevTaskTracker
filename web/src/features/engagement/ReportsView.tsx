@@ -52,13 +52,15 @@ import {
 } from './types';
 
 const STATUS_COLORS = [
-  '#94a3b8', // Backlog
-  '#60a5fa', // To Do
-  '#6366f1', // In Progress
-  '#a855f7', // In Review
-  '#f59e0b', // Testing
+  '#94a3b8', // Assigned
+  '#64748b', // Pending
+  '#6366f1', // In Development
+  '#f59e0b', // Ready for Testing
+  '#a855f7', // In QA
+  '#0ea5e9', // QA Certified
+  '#8b5cf6', // PO Review
+  '#14b8a6', // Ready for Production
   '#22c55e', // Done
-  '#0ea5e9', // Released
 ];
 
 function colorForStatus(status: number): string {

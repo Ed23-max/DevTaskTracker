@@ -32,6 +32,39 @@ export const STATUS_VARIANTS: Record<WorkItemStatus, BadgeVariant> = {
   [WorkItemStatus.Done]: 'success',
 };
 
+/**
+ * Permission policy names for the two-sided completion + QA/PO workflow and the
+ * estimate-negotiation actions (exact backend ABP grantedPolicies keys).
+ */
+export const WORKFLOW_POLICIES = {
+  markDeveloperComplete: 'DevTracker.Hierarchy.WorkItems.MarkDeveloperComplete',
+  qaVerify: 'DevTracker.Hierarchy.WorkItems.QaVerify',
+  qaReject: 'DevTracker.Hierarchy.WorkItems.QaReject',
+  poSignOff: 'DevTracker.Hierarchy.WorkItems.PoSignOff',
+  proposeEstimate: 'DevTracker.Hierarchy.WorkItems.ProposeEstimate',
+  agreeEstimate: 'DevTracker.Hierarchy.WorkItems.AgreeEstimate',
+  setClientVisible: 'DevTracker.Hierarchy.WorkItems.SetClientVisible',
+} as const;
+
+/** General move permission; per-target overrides live in MOVE_POLICY_BY_STATUS. */
+export const WORKITEM_MOVE_POLICY = 'DevTracker.Hierarchy.WorkItems.Move';
+
+/**
+ * Per-target status move policies. Statuses without a dedicated policy fall back
+ * to the general `WorkItems.Move` permission. Mirrors the board's policy map so
+ * the drawer status dropdown gates identically to the Kanban DnD.
+ */
+export const MOVE_POLICY_BY_STATUS: Partial<Record<WorkItemStatus, string>> = {
+  [WorkItemStatus.Pending]: 'DevTracker.Hierarchy.WorkItems.MoveToPending',
+  [WorkItemStatus.InDevelopment]: 'DevTracker.Hierarchy.WorkItems.MoveToInDevelopment',
+  [WorkItemStatus.ReadyForTesting]: 'DevTracker.Hierarchy.WorkItems.MoveToReadyForTesting',
+  [WorkItemStatus.InQa]: 'DevTracker.Hierarchy.WorkItems.MoveToInQa',
+  [WorkItemStatus.QaCertified]: 'DevTracker.Hierarchy.WorkItems.MoveToQaCertified',
+  [WorkItemStatus.PoReview]: 'DevTracker.Hierarchy.WorkItems.MoveToPoReview',
+  [WorkItemStatus.ReadyForProduction]: 'DevTracker.Hierarchy.WorkItems.MoveToReadyForProduction',
+  [WorkItemStatus.Done]: 'DevTracker.Hierarchy.WorkItems.MoveToDone',
+};
+
 export const STATUS_OPTIONS: WorkItemStatus[] = [
   WorkItemStatus.Assigned,
   WorkItemStatus.Pending,

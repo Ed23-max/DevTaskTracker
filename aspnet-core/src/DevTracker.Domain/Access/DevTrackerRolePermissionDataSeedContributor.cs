@@ -199,6 +199,32 @@ public class DevTrackerRolePermissionDataSeedContributor : IDataSeedContributor,
             [DevTrackerRoles.Guest] = System.Array.Empty<string>(),
         };
 
+        // --- Phase 2 grants (Walkthroughs, Templates, Git commits, Reference links) ---
+        const string W = "DevTracker.Walkthroughs";
+        const string T = "DevTracker.Templates";
+        const string GIT = "DevTracker.Git.Commits";
+        const string RL = "DevTracker.Collaboration.ReferenceLinks";
+        void Add(string role, IEnumerable<string> perms)
+        {
+            if (map.TryGetValue(role, out var existing))
+            {
+                map[role] = existing.Concat(perms);
+            }
+        }
+        // Project office / leads: full authoring of templates + walkthroughs; view commits + links.
+        foreach (var role in new[] { DevTrackerRoles.ProductOwner, DevTrackerRoles.ProjectManager, DevTrackerRoles.TechLead })
+        {
+            Add(role, Under(W).Concat(Under(T)).Concat(Under(GIT)).Concat(Under(RL)));
+        }
+        // Builders: view commits/walkthroughs, manage reference links on their work.
+        Add(DevTrackerRoles.Developer, Under(GIT).Concat(Under(RL)).Concat(new[] { W }));
+        Add(DevTrackerRoles.QAEngineer, Under(GIT).Concat(Under(RL)));
+        Add(DevTrackerRoles.Designer, new[] { RL, GIT });
+        Add(DevTrackerRoles.BusinessAnalyst, new[] { RL, GIT });
+        Add(DevTrackerRoles.Support, new[] { RL });
+        // Executive oversight: view walkthroughs + templates (commits/links already via viewRoots).
+        Add(DevTrackerRoles.Executive, new[] { W, T });
+
         foreach (var (roleName, permissions) in map)
         {
             // Keep only defined permissions; de-duplicate.

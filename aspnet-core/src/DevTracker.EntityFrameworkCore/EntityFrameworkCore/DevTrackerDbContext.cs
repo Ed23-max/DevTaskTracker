@@ -101,6 +101,14 @@ public class DevTrackerDbContext :
     public DbSet<DevTracker.Access.ResourceMember> ResourceMembers { get; set; } = null!;
     public DbSet<DevTracker.Access.PermissionAuditLog> PermissionAuditLogs { get; set; } = null!;
 
+    // Phase 2
+    public DbSet<DevTracker.Engagement.Walkthroughs.Walkthrough> Walkthroughs { get; set; } = null!;
+    public DbSet<DevTracker.Engagement.Walkthroughs.WalkthroughNote> WalkthroughNotes { get; set; } = null!;
+    public DbSet<DevTracker.Collaboration.ReferenceLink> ReferenceLinks { get; set; } = null!;
+    public DbSet<DevTracker.Git.Commit> Commits { get; set; } = null!;
+    public DbSet<DevTracker.Templates.ProcessTemplate> ProcessTemplates { get; set; } = null!;
+    public DbSet<DevTracker.Templates.ProcessTemplateItem> ProcessTemplateItems { get; set; } = null!;
+
     #endregion
 
     public DevTrackerDbContext(DbContextOptions<DevTrackerDbContext> options)

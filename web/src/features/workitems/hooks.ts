@@ -5,6 +5,7 @@ import {
 } from '@tanstack/react-query';
 import { useApi } from '@/lib/useApi';
 import { useAuth } from '@/features/auth/auth-context';
+import { toastError, toastSuccess } from '@/features/common';
 import type { PagedResult } from '@/features/hierarchy/types';
 import type {
   ActivityLogDto,
@@ -19,6 +20,7 @@ import type {
   CreateUpdateWatcherDto,
   CreateUpdateWorkItemDto,
   LabelDto,
+  QaFeedbackDto,
   TimeLogDto,
   WatcherDto,
   WorkItemDto,
@@ -28,6 +30,14 @@ import type {
   WorkItemStatus,
   WorkItemType,
 } from './types';
+
+/** Pull the backend's friendly message out of an ABP RemoteServiceError. */
+export function apiErrorMessage(error: unknown, fallback = 'Something went wrong.'): string {
+  return (
+    (error as { response?: { data?: { error?: { message?: string } } } })
+      ?.response?.data?.error?.message || fallback
+  );
+}
 
 const MAX = 200;
 const ENTITY_TYPE = 'WorkItem';
@@ -97,6 +107,8 @@ export function useChildWorkItems(parentWorkItemId: string | undefined, enabled 
 
 function invalidateWorkItems(qc: ReturnType<typeof useQueryClient>, id?: string) {
   qc.invalidateQueries({ queryKey: ['work-items'] });
+  // Keep the Kanban board (agile feature) in sync with drawer-driven changes.
+  qc.invalidateQueries({ queryKey: ['agile', 'work-items'] });
   if (id) qc.invalidateQueries({ queryKey: ['work-item', id] });
 }
 
@@ -129,7 +141,11 @@ export function useChangeStatus() {
       api.post<WorkItemDto>(`/app/work-item/${id}/change-status`, { target }, {
         params: { target },
       }),
-    onSuccess: (_d, vars) => invalidateWorkItems(qc, vars.id),
+    onSuccess: (_d, vars) => {
+      invalidateWorkItems(qc, vars.id);
+      qc.invalidateQueries({ queryKey: ['qa-feedback', vars.id] });
+    },
+    onError: (err) => toastError('Could not change status', apiErrorMessage(err)),
   });
 }
 
@@ -140,6 +156,106 @@ export function useAssignWorkItem() {
     mutationFn: ({ id, assigneeId }: { id: string; assigneeId: string }) =>
       api.post<WorkItemDto>(`/app/work-item/${id}/assign/${assigneeId}`),
     onSuccess: (_d, vars) => invalidateWorkItems(qc, vars.id),
+  });
+}
+
+// --- Two-sided completion + QA/PO workflow -----------------------------------
+
+/** Shared success/error handling for the single-id workflow POSTs. */
+function useWorkflowAction<TVars extends { id: string }>(
+  action: (vars: TVars) => Promise<WorkItemDto>,
+  successTitle: string,
+  errorTitle: string,
+) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: action,
+    onSuccess: (_d, vars) => {
+      invalidateWorkItems(qc, vars.id);
+      qc.invalidateQueries({ queryKey: ['qa-feedback', vars.id] });
+      toastSuccess(successTitle);
+    },
+    onError: (err) => toastError(errorTitle, apiErrorMessage(err)),
+  });
+}
+
+export function useMarkDeveloperComplete() {
+  const api = useApi();
+  return useWorkflowAction(
+    ({ id }: { id: string }) =>
+      api.post<WorkItemDto>(`/app/work-item/${id}/mark-developer-complete`),
+    'Marked developer-complete',
+    'Could not mark developer-complete',
+  );
+}
+
+export function useQaVerify() {
+  const api = useApi();
+  return useWorkflowAction(
+    ({ id }: { id: string }) => api.post<WorkItemDto>(`/app/work-item/${id}/qa-verify`),
+    'Verified & validated by QA',
+    'Could not verify item',
+  );
+}
+
+export function useQaReject() {
+  const api = useApi();
+  return useWorkflowAction(
+    ({ id, feedback }: { id: string; feedback: string }) =>
+      api.post<WorkItemDto>(`/app/work-item/${id}/qa-reject`, { feedback }),
+    'Bounced back to development',
+    'Could not reject item',
+  );
+}
+
+export function usePoSignOff() {
+  const api = useApi();
+  return useWorkflowAction(
+    ({ id }: { id: string }) => api.post<WorkItemDto>(`/app/work-item/${id}/po-sign-off`),
+    'Signed off by Product Owner',
+    'Could not sign off',
+  );
+}
+
+export function useProposeEstimate() {
+  const api = useApi();
+  return useWorkflowAction(
+    ({ id, minutes }: { id: string; minutes: number }) =>
+      api.post<WorkItemDto>(`/app/work-item/${id}/propose-estimate`, { minutes }),
+    'Estimate proposed',
+    'Could not propose estimate',
+  );
+}
+
+export function useAgreeEstimate() {
+  const api = useApi();
+  return useWorkflowAction(
+    ({ id, minutes }: { id: string; minutes: number }) =>
+      api.post<WorkItemDto>(`/app/work-item/${id}/agree-estimate`, { minutes }),
+    'Estimate agreed',
+    'Could not agree estimate',
+  );
+}
+
+export function useSetClientVisible() {
+  const api = useApi();
+  return useWorkflowAction(
+    ({ id, visible }: { id: string; visible: boolean }) =>
+      api.post<WorkItemDto>(`/app/work-item/${id}/set-client-visible`, undefined, {
+        params: { visible },
+      }),
+    'Client visibility updated',
+    'Could not update client visibility',
+  );
+}
+
+/** QA feedback / bug-bounce history for a work item (GET returns a raw array). */
+export function useQaFeedback(workItemId: string | undefined, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['qa-feedback', workItemId],
+    queryFn: () => api.get<QaFeedbackDto[]>(`/app/work-item/${workItemId}/qa-feedback`),
+    enabled: enabled && !!workItemId,
   });
 }
 

@@ -8,6 +8,7 @@ import {
   priorityLabel,
   typeLabel,
 } from '../constants';
+import { CompletionIndicators } from '@/features/workitems/CompletionIndicators';
 import type { WorkItemDto } from '../types';
 
 interface WorkItemCardProps {
@@ -55,6 +56,8 @@ export const WorkItemCard = forwardRef<HTMLDivElement, WorkItemCardProps>(
                 <Badge variant="outline">{item.storyPoints} pts</Badge>
               )}
             </div>
+            {/* Two-sided completion: Developed vs Verified & Validated (+ PO). */}
+            <CompletionIndicators item={item} showClientVisible className="mt-2" />
           </div>
           {item.assigneeId ? (
             <Avatar size="sm" name={item.assigneeId} className="shrink-0" />

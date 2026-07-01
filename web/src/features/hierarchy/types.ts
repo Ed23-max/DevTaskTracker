@@ -58,6 +58,7 @@ export interface ProjectDto extends AuditedEntity {
   startDate: string | null;
   dueDate: string | null;
   completedDate: string | null;
+  lastDeployedAt: string | null;
 }
 
 export interface CreateUpdateProjectDto {

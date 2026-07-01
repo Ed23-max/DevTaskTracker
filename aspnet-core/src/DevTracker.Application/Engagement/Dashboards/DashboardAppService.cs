@@ -22,13 +22,16 @@ public class DashboardAppService : DevTrackerAppService, IDashboardAppService
 {
     private readonly IRepository<WorkItem, Guid> _workItemRepository;
     private readonly IRepository<WorkItemLink, Guid> _workItemLinkRepository;
+    private readonly ProgressRollupService _progressRollupService;
 
     public DashboardAppService(
         IRepository<WorkItem, Guid> workItemRepository,
-        IRepository<WorkItemLink, Guid> workItemLinkRepository)
+        IRepository<WorkItemLink, Guid> workItemLinkRepository,
+        ProgressRollupService progressRollupService)
     {
         _workItemRepository = workItemRepository;
         _workItemLinkRepository = workItemLinkRepository;
+        _progressRollupService = progressRollupService;
     }
 
     private static bool IsDone(WorkItemStatus status)
@@ -43,6 +46,9 @@ public class DashboardAppService : DevTrackerAppService, IDashboardAppService
         var total = items.Count;
         var done = items.Count(x => IsDone(x.Status));
         var blocked = await CountBlockedAsync(items);
+
+        // Two-sided (developed vs verified) roll-up, computed server-side over the item hierarchy.
+        var rollup = await _progressRollupService.GetProjectRollupAsync(projectId);
 
         var statusCounts = Enum.GetValues<WorkItemStatus>()
             .Select(status => new StatusCountDto
@@ -71,6 +77,12 @@ public class DashboardAppService : DevTrackerAppService, IDashboardAppService
             TotalCount = total,
             DoneCount = done,
             PercentDone = total == 0 ? 0d : Math.Round((double)done / total * 100d, 2),
+            PercentDeveloped = rollup.Overall.PercentDeveloped,
+            PercentVerified = rollup.Overall.PercentVerified,
+            WeightedPercentDeveloped = rollup.Overall.WeightedPercentDeveloped,
+            WeightedPercentVerified = rollup.Overall.WeightedPercentVerified,
+            DevelopedCount = rollup.Overall.DevelopedCount,
+            VerifiedCount = rollup.Overall.VerifiedCount,
             OverdueCount = items.Count(x =>
                 x.DueDate.HasValue && x.DueDate.Value < now && !IsDone(x.Status)),
             BlockedCount = blocked,

@@ -18,6 +18,24 @@ public class ProjectDashboardDto
 
     public double PercentDone { get; set; }
 
+    /// <summary>Two-sided roll-up: % of work developers have completed (their claim), count-based.</summary>
+    public double PercentDeveloped { get; set; }
+
+    /// <summary>Two-sided roll-up: % of work QA has verified &amp; validated (the real picture), count-based.</summary>
+    public double PercentVerified { get; set; }
+
+    /// <summary>% developed weighted by agreed estimate (else story points, else item count).</summary>
+    public double WeightedPercentDeveloped { get; set; }
+
+    /// <summary>% verified &amp; validated weighted by agreed estimate (else story points, else item count).</summary>
+    public double WeightedPercentVerified { get; set; }
+
+    /// <summary>Count of leaf items developers report complete.</summary>
+    public int DevelopedCount { get; set; }
+
+    /// <summary>Count of leaf items QA has verified.</summary>
+    public int VerifiedCount { get; set; }
+
     public int OverdueCount { get; set; }
 
     public int BlockedCount { get; set; }

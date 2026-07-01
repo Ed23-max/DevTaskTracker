@@ -6,6 +6,7 @@ import {
   ArrowUp,
   Boxes,
   MoreVertical,
+  Paperclip,
   Pencil,
   Plus,
   Trash2,
@@ -24,6 +25,7 @@ import {
 } from '@/components/ui';
 import { toastError, toastSuccess } from '@/features/common';
 import { useAuth } from '@/features/auth/auth-context';
+import { ContextResourcesModal } from '@/features/attachments';
 import { ProcessModuleModal } from './ProcessModuleModal';
 import { useUserMap } from './useUsers';
 import {
@@ -49,9 +51,11 @@ export function ModulesPanel({ projectId }: { projectId: string }) {
   const canDelete = hasPermission('DevTracker.Hierarchy.Modules.Delete');
   const canArchive = hasPermission('DevTracker.Hierarchy.Modules.Archive');
   const canRestore = hasPermission('DevTracker.Hierarchy.Modules.Restore');
+  const canViewResources = hasPermission('DevTracker.Collaboration.Attachments');
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ModuleDto | null>(null);
+  const [resourcesTarget, setResourcesTarget] = useState<ModuleDto | null>(null);
 
   const modules = useModules(projectId);
   const processes = useProcesses(projectId);
@@ -223,6 +227,17 @@ export function ModulesPanel({ projectId }: { projectId: string }) {
                     <Avatar size="sm" name={userDisplayName(userMap.get(m.ownerId))} />
                   )}
 
+                  {canViewResources && (
+                    <button
+                      onClick={() => setResourcesTarget(m)}
+                      className="rounded-md p-1.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                      aria-label="Module resources"
+                      title="Attachments"
+                    >
+                      <Paperclip className="h-4 w-4" />
+                    </button>
+                  )}
+
                   {(canEdit || canDelete || canArchive || canRestore) && (
                     <Dropdown
                       trigger={({ toggle }) => (
@@ -299,6 +314,17 @@ export function ModulesPanel({ projectId }: { projectId: string }) {
           kind="module"
           projectId={projectId}
           module={editing}
+        />
+      )}
+
+      {resourcesTarget && (
+        <ContextResourcesModal
+          open
+          onClose={() => setResourcesTarget(null)}
+          entityType="Module"
+          entityId={resourcesTarget.id}
+          title={resourcesTarget.title ?? 'Module'}
+          showReferences={false}
         />
       )}
     </div>

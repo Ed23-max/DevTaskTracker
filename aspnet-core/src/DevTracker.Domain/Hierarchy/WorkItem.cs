@@ -103,6 +103,7 @@ public class WorkItem : DevTrackerAggregateRoot
     public void SetPriority(WorkItemPriority priority) => Priority = priority;
     public void SetSeverity(WorkItemSeverity severity) => Severity = severity;
     public void Assign(Guid? userId) => AssigneeId = userId;
+    public void SetStoryPoints(decimal? storyPoints) => StoryPoints = storyPoints;
 
     public void SetEstimate(int? originalEstimateMinutes, int? remainingEstimateMinutes, int? timeSpentMinutes)
     {

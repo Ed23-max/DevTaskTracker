@@ -21,13 +21,16 @@ public class ReportAppService : DevTrackerAppService, IReportAppService
 {
     private readonly IRepository<WorkItem, Guid> _workItemRepository;
     private readonly IRepository<WorkItemLink, Guid> _workItemLinkRepository;
+    private readonly ProgressRollupService _progressRollupService;
 
     public ReportAppService(
         IRepository<WorkItem, Guid> workItemRepository,
-        IRepository<WorkItemLink, Guid> workItemLinkRepository)
+        IRepository<WorkItemLink, Guid> workItemLinkRepository,
+        ProgressRollupService progressRollupService)
     {
         _workItemRepository = workItemRepository;
         _workItemLinkRepository = workItemLinkRepository;
+        _progressRollupService = progressRollupService;
     }
 
     /// <summary>Statuses that count as completed work.</summary>
@@ -47,15 +50,26 @@ public class ReportAppService : DevTrackerAppService, IReportAppService
         var total = items.Count;
         var done = items.Count(x => IsDone(x.Status));
 
+        // The two-sided (developed vs verified) roll-up is computed server-side by the roll-up service.
+        var rollup = await _progressRollupService.GetProjectRollupAsync(projectId);
+
         return new ProjectProgressDto
         {
             ProjectId = projectId,
             TotalCount = total,
             DoneCount = done,
             PercentDone = total == 0 ? 0d : Math.Round((double)done / total * 100d, 2),
+            PercentDeveloped = rollup.Overall.PercentDeveloped,
+            PercentVerified = rollup.Overall.PercentVerified,
+            WeightedPercentDeveloped = rollup.Overall.WeightedPercentDeveloped,
+            WeightedPercentVerified = rollup.Overall.WeightedPercentVerified,
             StatusCounts = BuildStatusCounts(items)
         };
     }
+
+    /// <inheritdoc />
+    public Task<Hierarchy.ProjectProgressRollupDto> GetProjectProgressRollupAsync(Guid projectId)
+        => _progressRollupService.GetProjectRollupAsync(projectId);
 
     public async Task<WorkloadDto> GetWorkloadAsync(Guid projectId)
     {
