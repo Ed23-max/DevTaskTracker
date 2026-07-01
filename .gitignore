@@ -38,3 +38,8 @@ Thumbs.db
 
 #claude
 .claude/
+CLAUDE.md
+.claude/**
+
+## Markdown docs (working notes, prompts, AI artifacts) — keep local, don't push
+*.md
