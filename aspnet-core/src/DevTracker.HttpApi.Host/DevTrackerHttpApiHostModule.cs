@@ -20,6 +20,7 @@ using Volo.Abp.Account;
 using Volo.Abp.Account.Web;
 using Volo.Abp.AspNetCore.MultiTenancy;
 using Volo.Abp.AspNetCore.Mvc;
+using Volo.Abp.AspNetCore.Mvc.AntiForgery;
 using Volo.Abp.AspNetCore.Mvc.UI.Bundling;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared;
 using Volo.Abp.AspNetCore.Serilog;
@@ -71,12 +72,26 @@ public class DevTrackerHttpApiHostModule : AbpModule
         var hostingEnvironment = context.Services.GetHostingEnvironment();
 
         ConfigureAuthentication(context);
+        ConfigureAntiForgery();
         ConfigureBundles();
         ConfigureUrls(configuration);
         ConfigureConventionalControllers();
         ConfigureVirtualFileSystem(context);
         ConfigureCors(context, configuration);
         ConfigureSwaggerServices(context, configuration);
+    }
+
+    private void ConfigureAntiForgery()
+    {
+        // The React SPA authenticates with OpenIddict bearer tokens held in the client
+        // (not cookies), so cross-site request forgery does not apply: a forged request
+        // can't attach the localStorage token. ABP's auto antiforgery filter otherwise
+        // rejects state-changing calls (POST/PUT/DELETE) with a 400 when it sees an ABP
+        // cookie but no RequestVerificationToken header, which the SPA never sends.
+        Configure<AbpAntiForgeryOptions>(options =>
+        {
+            options.AutoValidate = false;
+        });
     }
 
     private void ConfigureAuthentication(ServiceConfigurationContext context)
