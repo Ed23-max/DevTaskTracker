@@ -288,13 +288,16 @@ function ProjectRollupCard({ rollup }: { rollup: ProjectRollup }) {
                       key={item.id}
                       className="flex items-center justify-between gap-2 text-xs"
                     >
-                      <span className="min-w-0 flex-1 truncate text-foreground">
+                      <Link
+                        to={`/work-items?workItemId=${item.id}`}
+                        className="min-w-0 flex-1 truncate text-foreground hover:text-primary hover:underline"
+                      >
                         {item.title || 'Untitled item'}
                         <span className="ml-1 text-muted-foreground">
                           · {workItemStatusLabel(item.status)} ·{' '}
                           {item.assigneeId ? nameFor(item.assigneeId) : 'Unassigned'}
                         </span>
-                      </span>
+                      </Link>
                       <Badge variant="danger">{daysLate}d late</Badge>
                     </li>
                   );

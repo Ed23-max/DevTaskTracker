@@ -3,6 +3,7 @@ import { useApi } from '@/lib/useApi';
 import type {
   GetPermissionListResultDto,
   IdentityRoleDto,
+  IdentityUserCreateDto,
   IdentityUserDto,
   ListResult,
   PagedResult,
@@ -93,6 +94,16 @@ export function useUsers(filter: string) {
       api.get<PagedResult<IdentityUserDto>>('/identity/users', {
         params: { Filter: filter || undefined, MaxResultCount: MAX, Sorting: 'userName' },
       }),
+  });
+}
+
+export function useCreateUser() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: IdentityUserCreateDto) =>
+      api.post<IdentityUserDto>('/identity/users', dto),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['identity', 'users'] }),
   });
 }
 

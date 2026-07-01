@@ -2,6 +2,7 @@ import { forwardRef } from 'react';
 import { GripVertical } from 'lucide-react';
 import { Avatar, Badge } from '@/components/ui';
 import { cn } from '@/lib/utils';
+import { useMemberLookup } from '@/features/engagement/useMemberLookup';
 import {
   PRIORITY_BADGE_VARIANT,
   TYPE_BADGE_VARIANT,
@@ -18,16 +19,35 @@ interface WorkItemCardProps {
   className?: string;
   /** dnd-kit draggable attributes + listeners (spread onto the grip). */
   handleProps?: Record<string, unknown>;
+  /** Opens the work item (e.g. deep-links to the drawer). Card becomes clickable. */
+  onOpen?: () => void;
 }
 
 export const WorkItemCard = forwardRef<HTMLDivElement, WorkItemCardProps>(
-  ({ item, dragging, withHandle, className, handleProps }, ref) => {
+  ({ item, dragging, withHandle, className, handleProps, onOpen }, ref) => {
+    const { nameFor } = useMemberLookup();
+    const assigneeName = item.assigneeId ? nameFor(item.assigneeId) : null;
     return (
       <div
         ref={ref}
+        onClick={onOpen}
+        onKeyDown={
+          onOpen
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onOpen();
+                }
+              }
+            : undefined
+        }
+        role={onOpen ? 'button' : undefined}
+        tabIndex={onOpen ? 0 : undefined}
         className={cn(
           'group rounded-lg border border-border bg-surface p-3 shadow-sm transition-shadow',
           dragging ? 'opacity-40' : 'hover:shadow-md',
+          onOpen &&
+            'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60',
           className,
         )}
       >
@@ -36,6 +56,8 @@ export const WorkItemCard = forwardRef<HTMLDivElement, WorkItemCardProps>(
             <div
               className="mt-0.5 cursor-grab touch-none text-muted-foreground/50 transition-colors hover:text-muted-foreground active:cursor-grabbing"
               aria-label="Drag handle"
+              // Keep dragging the grip from also triggering the card's open click.
+              onClick={(e) => e.stopPropagation()}
               {...(handleProps as unknown as React.HTMLAttributes<HTMLDivElement>)}
             >
               <GripVertical className="h-4 w-4" />
@@ -59,8 +81,10 @@ export const WorkItemCard = forwardRef<HTMLDivElement, WorkItemCardProps>(
             {/* Two-sided completion: Developed vs Verified & Validated (+ PO). */}
             <CompletionIndicators item={item} showClientVisible className="mt-2" />
           </div>
-          {item.assigneeId ? (
-            <Avatar size="sm" name={item.assigneeId} className="shrink-0" />
+          {assigneeName ? (
+            <span title={assigneeName} className="shrink-0">
+              <Avatar size="sm" name={assigneeName} />
+            </span>
           ) : (
             <span
               className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-dashed border-border text-[10px] text-muted-foreground"

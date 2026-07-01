@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import {
   DndContext,
   PointerSensor,
@@ -343,9 +344,12 @@ function BacklogRow({
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-foreground">
+        <Link
+          to={`/work-items?workItemId=${item.id}`}
+          className="block truncate text-sm font-medium text-foreground hover:text-primary hover:underline"
+        >
           {item.title ?? 'Untitled'}
-        </p>
+        </Link>
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
           <Badge variant={TYPE_BADGE_VARIANT[item.type] ?? 'default'}>
             {typeLabel(item.type)}

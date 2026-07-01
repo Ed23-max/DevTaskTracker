@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
 import { FolderKanban, Plus, X } from 'lucide-react';
@@ -15,6 +16,8 @@ import {
 import { useApi } from '@/lib/useApi';
 import { useAuth } from '@/features/auth';
 import { Combobox, UserPicker, toastError, toastSuccess } from '@/features/common';
+import { useUserMap } from '@/features/hierarchy/useUsers';
+import { userDisplayName } from '@/features/hierarchy/types';
 import { AsyncSection } from './AsyncSection';
 import type {
   CreateUpdateProjectMembershipDto,
@@ -42,7 +45,9 @@ function errorCodeOf(err: unknown): string | undefined {
 
 export function MembershipsTab() {
   const api = useApi();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const userMap = useUserMap();
   const { hasPermission } = useAuth();
   const canCreate = hasPermission(
     'DevTracker.Organization.ProjectMemberships.Create',
@@ -163,17 +168,24 @@ export function MembershipsTab() {
         emptyDescription="Assign users to projects and give them a project role."
       >
         <div className="space-y-2">
-          {memberships.map((m) => (
+          {memberships.map((m) => {
+            const memberName = userDisplayName(userMap.get(m.userId));
+            const openProject = () => navigate(`/projects/${m.projectId}`);
+            return (
             <Card key={m.id}>
               <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <div className="flex min-w-0 items-center gap-3">
-                  <Avatar name={m.userId} size="sm" />
+                  <Avatar name={memberName} size="sm" />
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-foreground">
+                    <button
+                      type="button"
+                      onClick={openProject}
+                      className="block truncate text-left font-medium text-foreground hover:text-primary hover:underline"
+                    >
                       {projectName.get(m.projectId) ?? 'Unknown project'}
-                    </p>
+                    </button>
                     <p className="truncate text-xs text-muted-foreground">
-                      {m.userId.slice(0, 8)}…
+                      {memberName}
                     </p>
                   </div>
                 </div>
@@ -197,7 +209,8 @@ export function MembershipsTab() {
                 </div>
               </CardContent>
             </Card>
-          ))}
+            );
+          })}
         </div>
       </AsyncSection>
 

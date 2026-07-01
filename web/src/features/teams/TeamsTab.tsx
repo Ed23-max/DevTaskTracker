@@ -14,6 +14,8 @@ import {
 import { useApi } from '@/lib/useApi';
 import { useAuth } from '@/features/auth';
 import { UserPicker, toastError } from '@/features/common';
+import { useUserMap } from '@/features/hierarchy/useUsers';
+import { userDisplayName } from '@/features/hierarchy/types';
 import { AsyncSection } from './AsyncSection';
 import type {
   AddTeamMemberDto,
@@ -61,6 +63,7 @@ export function TeamsTab() {
       }),
   });
 
+  const userMap = useUserMap();
   const teams = teamsQuery.data?.items ?? [];
   const departments = deptsQuery.data?.items ?? [];
   const deptName = new Map(departments.map((d) => [d.id, d.title ?? '—']));
@@ -181,15 +184,17 @@ export function TeamsTab() {
 
                   {members.length > 0 && (
                     <ul className="mt-3 space-y-2">
-                      {members.map((m) => (
+                      {members.map((m) => {
+                        const memberName = userDisplayName(userMap.get(m.userId));
+                        return (
                         <li
                           key={m.id}
                           className="flex items-center gap-2 rounded-md border border-border px-3 py-2"
                         >
-                          <Avatar name={m.userId} size="sm" />
+                          <Avatar name={memberName} size="sm" />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm text-foreground">
-                              {m.userId.slice(0, 8)}…
+                              {memberName}
                             </p>
                             {m.roleInTeam && (
                               <p className="text-xs text-muted-foreground">
@@ -198,7 +203,8 @@ export function TeamsTab() {
                             )}
                           </div>
                         </li>
-                      ))}
+                        );
+                      })}
                     </ul>
                   )}
                 </CardContent>
@@ -293,10 +299,10 @@ export function TeamsTab() {
                   key={m.id}
                   className="flex items-center gap-2 rounded-md border border-border px-3 py-2"
                 >
-                  <Avatar name={m.userId} size="sm" />
+                  <Avatar name={userDisplayName(userMap.get(m.userId))} size="sm" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm text-foreground">
-                      {m.userId}
+                      {userDisplayName(userMap.get(m.userId))}
                     </p>
                     {m.roleInTeam && (
                       <p className="text-xs text-muted-foreground">

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   DndContext,
   DragOverlay,
@@ -82,9 +83,11 @@ function toUpdateDto(
 function SortableCard({
   item,
   disabled,
+  onOpen,
 }: {
   item: WorkItemDto;
   disabled: boolean;
+  onOpen: (id: string) => void;
 }) {
   const {
     attributes,
@@ -105,6 +108,7 @@ function SortableCard({
         dragging={isDragging}
         withHandle={!disabled}
         handleProps={disabled ? undefined : { ...attributes, ...listeners }}
+        onOpen={() => onOpen(item.id)}
       />
     </div>
   );
@@ -115,11 +119,13 @@ function Column({
   items,
   canDrop,
   overLimit,
+  onOpen,
 }: {
   column: BoardColumn;
   items: WorkItemDto[];
   canDrop: boolean;
   overLimit: boolean;
+  onOpen: (id: string) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({
     id: `col-${column.status}`,
@@ -175,7 +181,12 @@ function Column({
             </p>
           ) : (
             items.map((item) => (
-              <SortableCard key={item.id} item={item} disabled={!canDrop} />
+              <SortableCard
+                key={item.id}
+                item={item}
+                disabled={!canDrop}
+                onOpen={onOpen}
+              />
             ))
           )}
         </SortableContext>
@@ -186,6 +197,8 @@ function Column({
 
 export function KanbanBoard({ projectId }: KanbanBoardProps) {
   const api = useApi();
+  const navigate = useNavigate();
+  const openItem = (id: string) => navigate(`/work-items?workItemId=${id}`);
   const queryClient = useQueryClient();
   const { hasPermission } = useAuth();
   const canManageBoard = hasPermission(POLICIES.boardManage);
@@ -464,6 +477,7 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
                 items={colItems}
                 canDrop={canMoveToStatus(col.status)}
                 overLimit={col.wipLimit > 0 && colItems.length > col.wipLimit}
+                onOpen={openItem}
               />
             );
           })}

@@ -11,6 +11,8 @@ import {
   Spinner,
 } from '@/components/ui';
 import { UserPicker } from '@/features/common';
+import { useUserMap } from '@/features/hierarchy/useUsers';
+import { userDisplayName } from '@/features/hierarchy/types';
 import { Field, extractApiError } from '@/features/settings/controls';
 import { useAuditLog } from './hooks';
 import type { PermissionAuditLogDto } from './types';
@@ -30,6 +32,7 @@ export function AuditLogTab() {
     maxResultCount: PAGE_SIZE,
   });
 
+  const userMap = useUserMap();
   const items = query.data?.items ?? [];
   const total = query.data?.totalCount ?? 0;
   const maxPage = Math.max(0, Math.ceil(total / PAGE_SIZE) - 1);
@@ -96,6 +99,7 @@ export function AuditLogTab() {
                 <AuditRow
                   key={entry.id}
                   entry={entry}
+                  userMap={userMap}
                   expanded={expanded === entry.id}
                   onToggle={() => setExpanded((cur) => (cur === entry.id ? null : entry.id))}
                 />
@@ -136,10 +140,12 @@ export function AuditLogTab() {
 
 function AuditRow({
   entry,
+  userMap,
   expanded,
   onToggle,
 }: {
   entry: PermissionAuditLogDto;
+  userMap: ReturnType<typeof useUserMap>;
   expanded: boolean;
   onToggle: () => void;
 }) {
@@ -149,6 +155,22 @@ function AuditRow({
   } catch {
     /* keep raw value */
   }
+
+  // Actor is always a user id — render it as a name, never a raw GUID.
+  const actor = entry.actorUserId
+    ? userDisplayName(userMap.get(entry.actorUserId))
+    : 'System';
+
+  // The target id is a user GUID when targetType is "User"; resolve those to a
+  // name too. For role / resource targets the id is already a name or a
+  // resource key, so it's shown as-is.
+  const isUserTarget = (entry.targetType ?? '').toLowerCase() === 'user';
+  const targetLabel = entry.targetId
+    ? isUserTarget
+      ? userDisplayName(userMap.get(entry.targetId))
+      : entry.targetId
+    : null;
+
   return (
     <div className="px-4 py-3">
       <button onClick={onToggle} className="flex w-full items-center gap-3 text-left">
@@ -158,10 +180,10 @@ function AuditRow({
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm text-foreground">
             {entry.targetType}
-            {entry.targetId ? ` · ${entry.targetId}` : ''}
+            {targetLabel ? ` · ${targetLabel}` : ''}
           </span>
           <span className="block truncate text-xs text-muted-foreground">
-            {when} · actor {entry.actorUserId ?? 'system'}
+            {when} · actor {actor}
           </span>
         </span>
         {entry.dataJson && (

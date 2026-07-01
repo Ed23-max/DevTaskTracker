@@ -14,6 +14,8 @@ import {
 import { useApi } from '@/lib/useApi';
 import { useAuth } from '@/features/auth';
 import { UserPicker, toastError } from '@/features/common';
+import { useUserMap } from '@/features/hierarchy/useUsers';
+import { userDisplayName } from '@/features/hierarchy/types';
 import { AsyncSection } from './AsyncSection';
 import {
   AVAILABILITY_META,
@@ -87,6 +89,7 @@ interface SkillForm {
 export function MemberProfilesTab() {
   const api = useApi();
   const queryClient = useQueryClient();
+  const userMap = useUserMap();
   const { hasPermission } = useAuth();
   const canEdit = hasPermission('DevTracker.Organization.MemberProfiles.Update');
   const canManageSkills = hasPermission(
@@ -201,17 +204,18 @@ export function MemberProfilesTab() {
               variant: 'default' as const,
             };
             const skills = profile.skills ?? [];
+            const memberName = userDisplayName(userMap.get(profile.userId));
             return (
               <Card key={profile.id}>
                 <CardContent className="p-5">
                   <div className="flex items-start gap-3">
-                    <Avatar name={profile.headline ?? profile.userId} />
+                    <Avatar name={profile.headline ?? memberName} />
                     <div className="min-w-0 flex-1">
                       <h3 className="truncate font-semibold text-foreground">
                         {profile.headline ?? 'No headline'}
                       </h3>
                       <p className="truncate text-xs text-muted-foreground">
-                        {profile.userId.slice(0, 8)}…
+                        {memberName}
                       </p>
                     </div>
                     <Badge variant={meta.variant}>{meta.label}</Badge>

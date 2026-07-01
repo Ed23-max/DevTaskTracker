@@ -31,6 +31,19 @@ export interface IdentityUserDto {
   emailConfirmed: boolean;
 }
 
+/** Volo.Abp.Identity.IdentityUserCreateDto — exact shape POSTed to /identity/users. */
+export interface IdentityUserCreateDto {
+  userName: string;
+  email: string;
+  password: string;
+  name?: string | null;
+  surname?: string | null;
+  phoneNumber?: string | null;
+  isActive: boolean;
+  lockoutEnabled: boolean;
+  roleNames?: string[] | null;
+}
+
 /** Volo.Abp.PermissionManagement.ProviderInfoDto */
 export interface ProviderInfoDto {
   providerName: string | null;

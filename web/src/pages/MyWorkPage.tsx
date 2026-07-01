@@ -155,7 +155,7 @@ export function MyWorkPage() {
                         {col.items.map((item) => (
                           <button
                             key={item.id}
-                            onClick={() => navigate(`/work-items?highlight=${item.id}`)}
+                            onClick={() => navigate(`/work-items?workItemId=${item.id}`)}
                             className="flex w-full items-center justify-between gap-3 rounded-lg border border-border p-3 text-left transition-colors hover:bg-surface-hover"
                           >
                             <div className="min-w-0">

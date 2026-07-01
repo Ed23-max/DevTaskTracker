@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
 import {
@@ -107,6 +108,7 @@ function downloadCsv(filename: string, content: string): void {
 
 export function ReportsView({ projectId }: { projectId: string }) {
   const api = useApi();
+  const navigate = useNavigate();
   const { hasPermission } = useAuth();
   const { nameFor } = useMemberLookup();
   const canExport = hasPermission('DevTracker.Engagement.Reports.Export');
@@ -549,10 +551,23 @@ export function ReportsView({ projectId }: { projectId: string }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {overdueItems.map((item) => (
+                  {overdueItems.map((item) => {
+                    const openItem = () =>
+                      navigate(`/work-items?workItemId=${item.workItemId}`);
+                    return (
                     <tr
                       key={item.workItemId}
-                      className="border-b border-border/60 last:border-0"
+                      onClick={openItem}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openItem();
+                        }
+                      }}
+                      role="link"
+                      tabIndex={0}
+                      aria-label="Open work item"
+                      className="cursor-pointer border-b border-border/60 transition-colors last:border-0 hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
                     >
                       <td className="py-2.5 pr-4 text-foreground">
                         {item.assigneeId ? nameFor(item.assigneeId) : 'Unassigned'}
@@ -570,7 +585,8 @@ export function ReportsView({ projectId }: { projectId: string }) {
                         <Badge variant="danger">{item.daysOverdue}d</Badge>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -27,7 +27,8 @@ import {
 import { Combobox, UserPicker } from '@/features/common';
 import { toastError, toastSuccess } from '@/features/common';
 import { useAuth } from '@/features/auth';
-import { useMemberLookup } from '@/features/engagement/useMemberLookup';
+import { useUserMap } from '@/features/hierarchy/useUsers';
+import { userDisplayName } from '@/features/hierarchy/types';
 import { PageHeader } from '@/components/layout/PageHeader';
 import {
   useAddWalkthroughNote,
@@ -75,7 +76,9 @@ const textareaClass =
 
 export function WalkthroughsView() {
   const { hasPermission } = useAuth();
-  const { nameFor } = useMemberLookup();
+  const userMap = useUserMap();
+  const nameFor = (id: string | null | undefined): string =>
+    userDisplayName(id ? userMap.get(id) : undefined);
 
   const canCreate = hasPermission('DevTracker.Walkthroughs.Create');
   const canUpdate = hasPermission('DevTracker.Walkthroughs.Update');
