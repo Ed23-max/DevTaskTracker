@@ -41,13 +41,13 @@ export enum WorkItemSeverity {
 }
 
 export enum WorkItemLinkType {
-  RelatesTo = 0,
+  RelatedTo = 0,
   Blocks = 1,
   BlockedBy = 2,
-  Duplicates = 3,
-  DuplicatedBy = 4,
-  ClonedFrom = 5,
-  ClonedTo = 6,
+  DependsOn = 3,
+  DependencyOf = 4,
+  Duplicates = 5,
+  DuplicatedBy = 6,
   ParentOf = 7,
   ChildOf = 8,
 }
@@ -63,6 +63,7 @@ interface AuditedEntity {
 export interface WorkItemDto extends AuditedEntity {
   title: string | null;
   description: string | null;
+  acceptanceCriteria: string | null;
   ownerId: string | null;
   projectId: string;
   moduleId: string;
@@ -91,6 +92,7 @@ export interface CreateUpdateWorkItemDto {
   parentWorkItemId?: string | null;
   title: string;
   description?: string | null;
+  acceptanceCriteria?: string | null;
   ownerId?: string | null;
   type: WorkItemType;
   status: WorkItemStatus;
@@ -176,4 +178,46 @@ export interface ActivityLogDto {
   action: string | null;
   dataJson: string | null;
   timestamp: string;
+}
+
+export interface CreateActivityLogDto {
+  entityType: string;
+  entityId: string;
+  userId?: string | null;
+  action: string;
+  dataJson?: string | null;
+}
+
+export interface LabelDto {
+  id: string;
+  creationTime: string;
+  creatorId: string | null;
+  projectId: string;
+  name: string | null;
+  color: string | null;
+}
+
+export interface CreateUpdateLabelDto {
+  projectId: string;
+  name: string;
+  color: string;
+}
+
+export interface AssignWorkItemLabelDto {
+  workItemId: string;
+  labelId: string;
+}
+
+export interface WatcherDto {
+  id: string;
+  creationTime: string;
+  entityType: string | null;
+  entityId: string;
+  userId: string;
+}
+
+export interface CreateUpdateWatcherDto {
+  entityType: string;
+  entityId: string;
+  userId: string;
 }

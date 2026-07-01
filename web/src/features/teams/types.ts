@@ -77,6 +77,14 @@ export interface AddMemberSkillDto {
   level: number;
 }
 
+export interface MemberWorkloadDto {
+  userId: string;
+  weeklyCapacityHours: number;
+  /** AvailabilityStatus: Available=0, Busy=1, OnLeave=2, Unavailable=3. */
+  availability: number;
+  assignedProjectCount: number;
+}
+
 export interface InvitationDto {
   id: string;
   email: string | null;
@@ -95,6 +103,25 @@ export interface CreateInvitationDto {
   teamId?: string | null;
   invitedUserId?: string | null;
   validForDays?: number | null;
+}
+
+export interface ProjectMembershipDto {
+  id: string;
+  projectId: string;
+  userId: string;
+  projectRole: string | null;
+}
+
+export interface CreateUpdateProjectMembershipDto {
+  projectId: string;
+  userId: string;
+  projectRole: string;
+}
+
+export interface ProjectLiteDto {
+  id: string;
+  title: string | null;
+  key: string | null;
 }
 
 // --- Enum metadata ----------------------------------------------------------

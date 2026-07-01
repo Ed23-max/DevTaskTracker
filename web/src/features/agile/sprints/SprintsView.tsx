@@ -10,6 +10,7 @@ import {
   Plus,
   Target,
   Timer,
+  Trash2,
 } from 'lucide-react';
 import {
   Badge,
@@ -63,9 +64,11 @@ function toIso(date: string): string | null {
 export function SprintsView({ projectId }: SprintsViewProps) {
   const queryClient = useQueryClient();
   const { hasPermission } = useAuth();
+  const api = useApi();
   const canCreate = hasPermission(POLICIES.sprintCreate);
   const canEdit = hasPermission(POLICIES.sprintEdit);
   const canManage = hasPermission(POLICIES.sprintManage);
+  const canDelete = hasPermission(POLICIES.sprintDelete);
 
   const query = useSprints(projectId);
   const sprints = useMemo(
@@ -75,6 +78,17 @@ export function SprintsView({ projectId }: SprintsViewProps) {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<SprintDto | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<SprintDto | null>(null);
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/app/sprint/${id}`),
+    onSuccess: () => {
+      toastSuccess('Sprint deleted');
+      setConfirmDelete(null);
+      queryClient.invalidateQueries({ queryKey: agileKeys.sprints(projectId) });
+    },
+    onError: (error) => toastError('Delete failed', extractApiError(error)),
+  });
 
   const activeSprint =
     sprints.find((s) => s.status === SprintStatus.Active) ??
@@ -128,7 +142,9 @@ export function SprintsView({ projectId }: SprintsViewProps) {
               projectId={projectId}
               canEdit={canEdit}
               canManage={canManage}
+              canDelete={canDelete}
               onEdit={() => openEdit(sprint)}
+              onDelete={() => setConfirmDelete(sprint)}
             />
           ))}
         </div>
@@ -151,6 +167,28 @@ export function SprintsView({ projectId }: SprintsViewProps) {
           queryClient.invalidateQueries({ queryKey: agileKeys.sprints(projectId) })
         }
       />
+
+      <Modal
+        open={!!confirmDelete}
+        onClose={() => setConfirmDelete(null)}
+        title="Delete sprint"
+        description={`This permanently deletes “${confirmDelete?.title ?? 'this sprint'}”. Work items assigned to it are not deleted.`}
+      >
+        <div className="flex justify-end gap-2 p-5">
+          <Button variant="ghost" onClick={() => setConfirmDelete(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            isLoading={deleteMutation.isPending}
+            onClick={() =>
+              confirmDelete && deleteMutation.mutate(confirmDelete.id)
+            }
+          >
+            Delete sprint
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }
@@ -160,13 +198,17 @@ function SprintRow({
   projectId,
   canEdit,
   canManage,
+  canDelete,
   onEdit,
+  onDelete,
 }: {
   sprint: SprintDto;
   projectId: string;
   canEdit: boolean;
   canManage: boolean;
+  canDelete: boolean;
   onEdit: () => void;
+  onDelete: () => void;
 }) {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -247,6 +289,16 @@ function SprintRow({
               isLoading={transition.isPending}
             >
               <CheckCircle2 className="h-4 w-4" /> Complete
+            </Button>
+          )}
+          {canDelete && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onDelete}
+              aria-label="Delete sprint"
+            >
+              <Trash2 className="h-4 w-4 text-danger" />
             </Button>
           )}
         </div>

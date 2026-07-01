@@ -4,10 +4,9 @@ import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import { LoginPage } from '@/pages/LoginPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { ModulePlaceholderPage } from '@/pages/ModulePlaceholderPage';
-import { navItems } from '@/components/layout/navigation';
 
 import { WorkspacesPage } from '@/pages/WorkspacesPage';
+import { WorkspaceDetailPage } from '@/pages/WorkspaceDetailPage';
 import { ProjectsPage } from '@/pages/ProjectsPage';
 import { ProjectDetailPage } from '@/pages/ProjectDetailPage';
 import { WorkItemsPage } from '@/pages/WorkItemsPage';
@@ -15,26 +14,25 @@ import { BoardPage } from '@/pages/BoardPage';
 import { BacklogPage } from '@/pages/BacklogPage';
 import { SprintsPage } from '@/pages/SprintsPage';
 import { RoadmapPage } from '@/pages/RoadmapPage';
+import { PlanningPage } from '@/pages/PlanningPage';
 import { StandupsPage } from '@/pages/StandupsPage';
 import { TeamsPage } from '@/pages/TeamsPage';
 import { ReportsPage } from '@/pages/ReportsPage';
-
-/** Build a placeholder route element for a given nav item (used where no page exists yet). */
-function placeholder(label: string, description: string) {
-  const item = navItems.find((n) => n.label === label)!;
-  return (
-    <ModulePlaceholderPage
-      title={label}
-      description={description}
-      icon={item.icon}
-    />
-  );
-}
+import { NotificationsPage } from '@/pages/NotificationsPage';
+import { SettingsPage } from '@/pages/SettingsPage';
+import { ProfilePage } from '@/pages/ProfilePage';
+import { AdminPage } from '@/pages/AdminPage';
+import { AcceptInvitationPage } from '@/pages/AcceptInvitationPage';
 
 export const router = createBrowserRouter([
   {
     path: '/login',
     element: <LoginPage />,
+  },
+  {
+    // Public, unauthenticated invitation-accept landing.
+    path: '/accept',
+    element: <AcceptInvitationPage />,
   },
   {
     element: <ProtectedRoute />,
@@ -44,6 +42,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <DashboardPage /> },
           { path: 'workspaces', element: <WorkspacesPage /> },
+          { path: 'workspaces/:id', element: <WorkspaceDetailPage /> },
           { path: 'projects', element: <ProjectsPage /> },
           { path: 'projects/:id', element: <ProjectDetailPage /> },
           { path: 'work-items', element: <WorkItemsPage /> },
@@ -51,16 +50,14 @@ export const router = createBrowserRouter([
           { path: 'backlog', element: <BacklogPage /> },
           { path: 'sprints', element: <SprintsPage /> },
           { path: 'roadmap', element: <RoadmapPage /> },
+          { path: 'planning', element: <PlanningPage /> },
           { path: 'standups', element: <StandupsPage /> },
           { path: 'teams', element: <TeamsPage /> },
           { path: 'reports', element: <ReportsPage /> },
-          {
-            path: 'settings',
-            element: placeholder(
-              'Settings',
-              'Configure your account, workspace, and integrations.',
-            ),
-          },
+          { path: 'notifications', element: <NotificationsPage /> },
+          { path: 'settings', element: <SettingsPage /> },
+          { path: 'profile', element: <ProfilePage /> },
+          { path: 'admin', element: <AdminPage /> },
         ],
       },
     ],

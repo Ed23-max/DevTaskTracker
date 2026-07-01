@@ -1,45 +1,73 @@
-import { useRef, useState } from 'react';
-import { formatDistanceToNow } from 'date-fns';
+import { useMemo, useRef, useState } from 'react';
+import { format, formatDistanceToNow } from 'date-fns';
 import {
+  ArrowRight,
   CheckSquare,
   Download,
+  Eye,
+  ExternalLink,
+  GitFork,
   ListChecks,
   Paperclip,
+  Pencil,
   Plus,
   Send,
   Square,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { Avatar, Badge, Button, EmptyState, Input, Spinner } from '@/components/ui';
 import { Select } from '@/features/hierarchy/form-controls';
+import { WorkItemPicker } from '@/features/common';
 import { useUserMap } from '@/features/hierarchy/useUsers';
 import { userDisplayName } from '@/features/hierarchy/types';
 import { useAuth } from '@/features/auth/auth-context';
+import { cn } from '@/lib/utils';
 import {
   useActivity,
   useAddChecklist,
   useAddChecklistItem,
   useAddComment,
   useAddTimeLog,
+  useAddWatcher,
   useAddWorkItemLink,
+  useAssignLabel,
   useAttachments,
   useChecklists,
+  useChildWorkItems,
   useComments,
   useDeleteAttachment,
   useDeleteChecklist,
   useDeleteChecklistItem,
   useDeleteComment,
+  useDeleteLabel,
   useDeleteTimeLog,
+  useDeleteWatcher,
   useDeleteWorkItemLink,
   useDownloadAttachment,
+  useProjectLabels,
+  useSaveLabel,
   useToggleChecklistItem,
   useTimeLogs,
+  useUnassignLabel,
   useUploadAttachment,
+  useWatchers,
+  useWorkItemLabels,
   useWorkItemLinks,
+  useWorkItems,
 } from './hooks';
-import { LINK_TYPE_LABELS, LINK_TYPE_OPTIONS, formatMinutes } from './constants';
-import { WorkItemLinkType } from './types';
+import {
+  LINK_TYPE_COLORS,
+  LINK_TYPE_GROUP_ORDER,
+  LINK_TYPE_LABELS,
+  LINK_TYPE_OPTIONS,
+  STATUS_LABELS,
+  STATUS_VARIANTS,
+  TYPE_LABELS,
+  formatMinutes,
+} from './constants';
+import { WorkItemLinkType, type LabelDto, type WorkItemDto } from './types';
 
 function Loading() {
   return (
@@ -353,52 +381,446 @@ export function AttachmentsTab({ workItemId }: { workItemId: string }) {
   );
 }
 
-// --- Links -------------------------------------------------------------------
+// --- Labels ------------------------------------------------------------------
 
-export function LinksTab({ workItemId }: { workItemId: string }) {
-  const { data, isLoading } = useWorkItemLinks(workItemId);
-  const add = useAddWorkItemLink(workItemId);
-  const del = useDeleteWorkItemLink(workItemId);
-  const [target, setTarget] = useState('');
-  const [type, setType] = useState<WorkItemLinkType>(WorkItemLinkType.RelatesTo);
+/** Small coloured chip for a label. */
+export function LabelChip({
+  label,
+  onRemove,
+}: {
+  label: LabelDto;
+  onRemove?: () => void;
+}) {
+  const color = label.color || '#64748b';
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium"
+      style={{
+        color,
+        borderColor: color,
+        backgroundColor: `${color}1a`,
+      }}
+    >
+      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
+      {label.name}
+      {onRemove && (
+        <button
+          onClick={onRemove}
+          className="ml-0.5 opacity-70 hover:opacity-100"
+          aria-label={`Remove label ${label.name ?? ''}`}
+        >
+          <X className="h-3 w-3" />
+        </button>
+      )}
+    </span>
+  );
+}
 
-  const links = data?.items ?? [];
+const DEFAULT_LABEL_COLOR = '#6366f1';
+
+export function LabelsTab({ workItem }: { workItem: WorkItemDto }) {
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission('DevTracker.Collaboration.Labels.Manage');
+
+  const projectLabels = useProjectLabels(workItem.projectId);
+  const assigned = useWorkItemLabels(workItem.id);
+  const assign = useAssignLabel(workItem.id);
+  const unassign = useUnassignLabel(workItem.id);
+  const save = useSaveLabel(workItem.projectId);
+  const del = useDeleteLabel(workItem.projectId);
+
+  const [name, setName] = useState('');
+  const [color, setColor] = useState(DEFAULT_LABEL_COLOR);
+  const [editing, setEditing] = useState<LabelDto | null>(null);
+
+  const all = projectLabels.data?.items ?? [];
+  const assignedList = assigned.data?.items ?? [];
+  const assignedIds = new Set(assignedList.map((l) => l.id));
+  const available = all.filter((l) => !assignedIds.has(l.id));
+
+  function submitLabel() {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    save.mutate(
+      {
+        id: editing?.id,
+        dto: { projectId: workItem.projectId, name: trimmed, color },
+      },
+      {
+        onSuccess: () => {
+          setName('');
+          setColor(DEFAULT_LABEL_COLOR);
+          setEditing(null);
+        },
+      },
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          On this work item
+        </p>
+        {assigned.isLoading ? (
+          <Loading />
+        ) : assignedList.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No labels assigned.</p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {assignedList.map((l) => (
+              <LabelChip
+                key={l.id}
+                label={l}
+                onRemove={canManage ? () => unassign.mutate(l.id) : undefined}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {canManage && (
+        <div>
+          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Add existing label
+          </p>
+          {projectLabels.isLoading ? (
+            <Loading />
+          ) : available.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No more project labels to add.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {available.map((l) => (
+                <button
+                  key={l.id}
+                  onClick={() => assign.mutate(l.id)}
+                  className="transition-opacity hover:opacity-80"
+                  aria-label={`Assign label ${l.name ?? ''}`}
+                >
+                  <LabelChip label={l} />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {canManage && (
+        <div className="rounded-lg border border-border p-3">
+          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {editing ? 'Edit label' : 'Create label'}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="color"
+              value={color}
+              onChange={(e) => setColor(e.target.value)}
+              className="h-9 w-10 cursor-pointer rounded border border-border bg-transparent"
+              aria-label="Label colour"
+            />
+            <Input
+              className="flex-1"
+              placeholder="Label name…"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') submitLabel();
+              }}
+            />
+            <Button onClick={submitLabel} isLoading={save.isPending} disabled={!name.trim()}>
+              {editing ? 'Save' : <Plus className="h-4 w-4" />}
+            </Button>
+            {editing && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setEditing(null);
+                  setName('');
+                  setColor(DEFAULT_LABEL_COLOR);
+                }}
+              >
+                Cancel
+              </Button>
+            )}
+          </div>
+
+          {all.length > 0 && (
+            <ul className="mt-3 space-y-1">
+              {all.map((l) => (
+                <li key={l.id} className="flex items-center justify-between gap-2">
+                  <LabelChip label={l} />
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => {
+                        setEditing(l);
+                        setName(l.name ?? '');
+                        setColor(l.color || DEFAULT_LABEL_COLOR);
+                      }}
+                      className="text-muted-foreground hover:text-primary"
+                      aria-label="Edit label"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (window.confirm(`Delete label "${l.name}"?`)) del.mutate(l.id);
+                      }}
+                      className="text-muted-foreground hover:text-danger"
+                      aria-label="Delete label"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --- Watchers ----------------------------------------------------------------
+
+export function WatchersTab({ workItemId }: { workItemId: string }) {
+  const { hasPermission, user } = useAuth();
+  const canManage = hasPermission('DevTracker.Collaboration.Watchers.Manage');
+  const { data, isLoading } = useWatchers(workItemId);
+  const add = useAddWatcher(workItemId);
+  const del = useDeleteWatcher(workItemId);
+  const userMap = useUserMap();
+
+  const watchers = data?.items ?? [];
+  const mine = watchers.find((w) => w.userId === user?.id);
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        <Select
-          className="w-40"
-          value={type}
-          onChange={(e) => setType(Number(e.target.value) as WorkItemLinkType)}
-        >
-          {LINK_TYPE_OPTIONS.map((t) => (
-            <option key={t} value={t}>
-              {LINK_TYPE_LABELS[t]}
-            </option>
-          ))}
-        </Select>
-        <Input
-          className="flex-1"
-          placeholder="Target work item ID…"
-          value={target}
-          onChange={(e) => setTarget(e.target.value)}
-        />
+      {canManage && (
         <Button
-          onClick={() =>
-            target.trim() &&
-            add.mutate(
-              { targetWorkItemId: target.trim(), type },
-              { onSuccess: () => setTarget('') },
-            )
-          }
-          isLoading={add.isPending}
-          disabled={!target.trim()}
+          variant={mine ? 'outline' : 'primary'}
+          onClick={() => {
+            if (mine) del.mutate(mine.id);
+            else if (user?.id) add.mutate(user.id);
+          }}
+          isLoading={add.isPending || del.isPending}
+          disabled={!user?.id}
         >
-          <Plus className="h-4 w-4" />
+          <Eye className="h-4 w-4" /> {mine ? 'Unwatch' : 'Watch'}
         </Button>
-      </div>
+      )}
 
+      {isLoading ? (
+        <Loading />
+      ) : watchers.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          No one is watching this work item yet.
+        </p>
+      ) : (
+        <ul className="space-y-2">
+          {watchers.map((w) => (
+            <li
+              key={w.id}
+              className="flex items-center justify-between rounded-lg border border-border px-3 py-2"
+            >
+              <div className="flex items-center gap-2">
+                <Avatar size="sm" name={userDisplayName(userMap.get(w.userId))} />
+                <span className="text-sm text-foreground">
+                  {userDisplayName(userMap.get(w.userId))}
+                  {w.userId === user?.id && (
+                    <span className="ml-1 text-xs text-muted-foreground">(you)</span>
+                  )}
+                </span>
+              </div>
+              {canManage && (
+                <button
+                  onClick={() => del.mutate(w.id)}
+                  className="text-muted-foreground hover:text-danger"
+                  aria-label="Remove watcher"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// --- Relationships (links + parent/children) ---------------------------------
+
+function LinkedItemRow({
+  title,
+  meta,
+  onOpen,
+  onDelete,
+}: {
+  title: string;
+  meta?: React.ReactNode;
+  onOpen: () => void;
+  onDelete?: () => void;
+}) {
+  return (
+    <li className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
+      <button
+        onClick={onOpen}
+        className="group flex min-w-0 flex-1 items-center gap-2 text-left"
+      >
+        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-primary" />
+        <span className="truncate text-sm text-foreground group-hover:text-primary">
+          {title}
+        </span>
+        {meta}
+      </button>
+      {onDelete && (
+        <button
+          onClick={onDelete}
+          className="text-muted-foreground hover:text-danger"
+          aria-label="Remove link"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+      )}
+    </li>
+  );
+}
+
+export function RelationshipsTab({
+  workItem,
+  onOpenItem,
+}: {
+  workItem: WorkItemDto;
+  onOpenItem: (id: string) => void;
+}) {
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission('DevTracker.Collaboration.Links.Manage');
+
+  const { data, isLoading } = useWorkItemLinks(workItem.id);
+  const add = useAddWorkItemLink(workItem.id);
+  const del = useDeleteWorkItemLink(workItem.id);
+
+  // Resolve titles/status for linked, parent and child items from the project set.
+  const projectItems = useWorkItems({ projectId: workItem.projectId });
+  const itemMap = useMemo(() => {
+    const m = new Map<string, WorkItemDto>();
+    (projectItems.data?.items ?? []).forEach((w) => m.set(w.id, w));
+    return m;
+  }, [projectItems.data]);
+
+  const parentId = workItem.parentWorkItemId;
+  const children = useChildWorkItems(workItem.id);
+  const childList = children.data?.items ?? [];
+
+  const [target, setTarget] = useState<string | null>(null);
+  const [type, setType] = useState<WorkItemLinkType>(WorkItemLinkType.RelatedTo);
+
+  const links = data?.items ?? [];
+  const grouped = useMemo(() => {
+    const g = new Map<WorkItemLinkType, typeof links>();
+    for (const l of links) {
+      const arr = g.get(l.type) ?? [];
+      arr.push(l);
+      g.set(l.type, arr);
+    }
+    return g;
+  }, [links]);
+
+  function titleFor(id: string): string {
+    const wi = itemMap.get(id);
+    return wi ? `${TYPE_LABELS[wi.type]}: ${wi.title ?? ''}` : `${id.slice(0, 8)}…`;
+  }
+  function metaFor(id: string): React.ReactNode {
+    const wi = itemMap.get(id);
+    if (!wi) return null;
+    return (
+      <Badge variant={STATUS_VARIANTS[wi.status]}>{STATUS_LABELS[wi.status]}</Badge>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* Parent / children drill-down */}
+      {(parentId || childList.length > 0) && (
+        <div className="space-y-3 rounded-lg border border-border p-3">
+          <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <GitFork className="h-3.5 w-3.5" /> Hierarchy
+          </p>
+          {parentId && (
+            <div>
+              <p className="mb-1 text-xs text-muted-foreground">Parent</p>
+              <ul>
+                <LinkedItemRow
+                  title={titleFor(parentId)}
+                  meta={metaFor(parentId)}
+                  onOpen={() => onOpenItem(parentId)}
+                />
+              </ul>
+            </div>
+          )}
+          {childList.length > 0 && (
+            <div>
+              <p className="mb-1 text-xs text-muted-foreground">
+                Children ({childList.length})
+              </p>
+              <ul className="space-y-1.5">
+                {childList.map((c) => (
+                  <LinkedItemRow
+                    key={c.id}
+                    title={`${TYPE_LABELS[c.type]}: ${c.title ?? ''}`}
+                    meta={<Badge variant={STATUS_VARIANTS[c.status]}>{STATUS_LABELS[c.status]}</Badge>}
+                    onOpen={() => onOpenItem(c.id)}
+                  />
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Add link */}
+      {canManage && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            className="w-40"
+            value={type}
+            onChange={(e) => setType(Number(e.target.value) as WorkItemLinkType)}
+          >
+            {LINK_TYPE_OPTIONS.map((t) => (
+              <option key={t} value={t}>
+                {LINK_TYPE_LABELS[t]}
+              </option>
+            ))}
+          </Select>
+          <div className="min-w-[12rem] flex-1">
+            <WorkItemPicker
+              value={target}
+              onChange={setTarget}
+              projectId={workItem.projectId}
+              excludeId={workItem.id}
+              placeholder="Find a work item…"
+            />
+          </div>
+          <Button
+            onClick={() =>
+              target &&
+              add.mutate(
+                { targetWorkItemId: target, type },
+                { onSuccess: () => setTarget(null) },
+              )
+            }
+            isLoading={add.isPending}
+            disabled={!target}
+          >
+            <Plus className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+
+      {/* Grouped links */}
       {isLoading ? (
         <Loading />
       ) : links.length === 0 ? (
@@ -406,28 +828,31 @@ export function LinksTab({ workItemId }: { workItemId: string }) {
           No linked work items.
         </p>
       ) : (
-        <ul className="space-y-2">
-          {links.map((l) => (
-            <li
-              key={l.id}
-              className="flex items-center justify-between rounded-lg border border-border px-3 py-2"
-            >
-              <div className="min-w-0">
-                <Badge variant="outline">{LINK_TYPE_LABELS[l.type]}</Badge>
-                <span className="ml-2 font-mono text-xs text-muted-foreground">
-                  {l.targetWorkItemId.slice(0, 8)}
-                </span>
-              </div>
-              <button
-                onClick={() => del.mutate(l.id)}
-                className="text-muted-foreground hover:text-danger"
-                aria-label="Remove link"
+        <div className="space-y-4">
+          {LINK_TYPE_GROUP_ORDER.filter((t) => grouped.has(t)).map((t) => (
+            <div key={t}>
+              <p
+                className={cn(
+                  'mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide',
+                  LINK_TYPE_COLORS[t],
+                )}
               >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </li>
+                <ArrowRight className="h-3.5 w-3.5" /> {LINK_TYPE_LABELS[t]}
+              </p>
+              <ul className="space-y-1.5">
+                {(grouped.get(t) ?? []).map((l) => (
+                  <LinkedItemRow
+                    key={l.id}
+                    title={titleFor(l.targetWorkItemId)}
+                    meta={metaFor(l.targetWorkItemId)}
+                    onOpen={() => onOpenItem(l.targetWorkItemId)}
+                    onDelete={canManage ? () => del.mutate(l.id) : undefined}
+                  />
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );
@@ -533,6 +958,21 @@ export function TimeLogsTab({ workItemId }: { workItemId: string }) {
 
 // --- Activity ----------------------------------------------------------------
 
+/** Turn "CommentAdded" / "StatusChanged" into "Comment added". */
+function humanizeAction(action: string | null): string {
+  if (!action) return 'updated this item';
+  const spaced = action.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
+  return spaced.charAt(0).toLowerCase() + spaced.slice(1);
+}
+
+function absTime(iso: string): string {
+  try {
+    return format(new Date(iso), 'PP p');
+  } catch {
+    return '';
+  }
+}
+
 export function ActivityTab({ workItemId }: { workItemId: string }) {
   const { data, isLoading } = useActivity(workItemId);
   const userMap = useUserMap();
@@ -545,21 +985,26 @@ export function ActivityTab({ workItemId }: { workItemId: string }) {
     );
 
   return (
-    <ul className="space-y-3">
-      {logs.map((a) => (
-        <li key={a.id} className="flex gap-3 text-sm">
-          <div className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
-          <div>
-            <p className="text-foreground">
-              <span className="font-medium">
-                {userDisplayName(userMap.get(a.userId ?? ''))}
-              </span>{' '}
-              {a.action}
+    <ol className="relative space-y-4 border-l border-border pl-5">
+      {logs.map((a) => {
+        const actor = userDisplayName(userMap.get(a.userId ?? ''));
+        return (
+          <li key={a.id} className="relative text-sm">
+            <span className="absolute -left-[1.4rem] top-1 h-2.5 w-2.5 rounded-full border-2 border-surface bg-primary" />
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Avatar size="sm" name={actor} />
+              <span className="font-medium text-foreground">{actor}</span>
+              <span className="text-muted-foreground">{humanizeAction(a.action)}</span>
+            </div>
+            {a.dataJson && (
+              <p className="mt-0.5 truncate text-xs text-muted-foreground">{a.dataJson}</p>
+            )}
+            <p className="mt-0.5 text-xs text-muted-foreground" title={absTime(a.timestamp)}>
+              {relTime(a.timestamp)} · {absTime(a.timestamp)}
             </p>
-            <p className="text-xs text-muted-foreground">{relTime(a.timestamp)}</p>
-          </div>
-        </li>
-      ))}
-    </ul>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

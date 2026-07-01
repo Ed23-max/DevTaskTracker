@@ -2,19 +2,24 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useForm } from 'react-hook-form';
 import ReactMarkdown from 'react-markdown';
-import { Eye, Pencil, Save, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Pencil, Save, Trash2, X } from 'lucide-react';
 import { Avatar, Badge, Button, Spinner } from '@/components/ui';
 import { Field, Select, Textarea } from '@/features/hierarchy/form-controls';
-import { useUsers } from '@/features/hierarchy/useUsers';
+import { UserPicker } from '@/features/common';
+import { useUsers, useUserMap } from '@/features/hierarchy/useUsers';
 import { userDisplayName } from '@/features/hierarchy/types';
 import { useAuth } from '@/features/auth/auth-context';
 import { cn } from '@/lib/utils';
 import {
+  useAddWatcher,
   useAssignWorkItem,
   useChangeStatus,
+  useDeleteWatcher,
   useDeleteWorkItem,
   useSaveWorkItem,
+  useWatchers,
   useWorkItem,
+  useWorkItemLabels,
 } from './hooks';
 import {
   PRIORITY_LABELS,
@@ -34,8 +39,11 @@ import {
   AttachmentsTab,
   ChecklistsTab,
   CommentsTab,
-  LinksTab,
+  LabelChip,
+  LabelsTab,
+  RelationshipsTab,
   TimeLogsTab,
+  WatchersTab,
 } from './WorkItemCollab';
 import {
   WorkItemPriority,
@@ -46,12 +54,22 @@ import {
   type WorkItemDto,
 } from './types';
 
-const TABS = ['Comments', 'Checklists', 'Attachments', 'Links', 'Time', 'Activity'] as const;
+const TABS = [
+  'Comments',
+  'Relationships',
+  'Labels',
+  'Watchers',
+  'Checklists',
+  'Attachments',
+  'Time',
+  'Activity',
+] as const;
 type Tab = (typeof TABS)[number];
 
 interface DetailForm {
   title: string;
   description: string;
+  acceptanceCriteria: string;
   type: WorkItemType;
   priority: WorkItemPriority;
   severity: WorkItemSeverity;
@@ -78,19 +96,32 @@ export function WorkItemDrawer({
   open: boolean;
   onClose: () => void;
 }) {
-  const { hasPermission } = useAuth();
+  const { hasPermission, user } = useAuth();
   const canUpdate = hasPermission('DevTracker.Hierarchy.WorkItems.Update');
   const canDelete = hasPermission('DevTracker.Hierarchy.WorkItems.Delete');
+  const canWatch = hasPermission('DevTracker.Collaboration.Watchers.Manage');
 
-  const { data: item, isLoading } = useWorkItem(open ? workItemId ?? undefined : undefined);
+  // Internal navigation stack for drill-down (parent/child/linked items).
+  const [stack, setStack] = useState<string[]>([]);
+  const currentId = stack.length ? stack[stack.length - 1] : workItemId;
+
+  const { data: item, isLoading } = useWorkItem(open ? currentId ?? undefined : undefined);
   const { data: users = [] } = useUsers();
+  const userMap = useUserMap();
   const save = useSaveWorkItem();
   const changeStatus = useChangeStatus();
   const assign = useAssignWorkItem();
   const del = useDeleteWorkItem();
 
+  const labels = useWorkItemLabels(open ? currentId ?? undefined : undefined);
+  const watchers = useWatchers(open ? currentId ?? undefined : undefined);
+  const addWatcher = useAddWatcher(currentId ?? '');
+  const delWatcher = useDeleteWatcher(currentId ?? '');
+  const myWatch = (watchers.data?.items ?? []).find((w) => w.userId === user?.id);
+
   const [tab, setTab] = useState<Tab>('Comments');
   const [previewDesc, setPreviewDesc] = useState(false);
+  const [previewAc, setPreviewAc] = useState(false);
 
   const { register, handleSubmit, reset, watch } = useForm<DetailForm>();
 
@@ -99,6 +130,7 @@ export function WorkItemDrawer({
       reset({
         title: item.title ?? '',
         description: item.description ?? '',
+        acceptanceCriteria: item.acceptanceCriteria ?? '',
         type: item.type,
         priority: item.priority,
         severity: item.severity,
@@ -108,12 +140,25 @@ export function WorkItemDrawer({
         dueDate: toDateInput(item.dueDate),
       });
       setPreviewDesc(false);
+      setPreviewAc(false);
     }
   }, [item, reset]);
 
   useEffect(() => {
-    if (open) setTab('Comments');
+    if (open) {
+      setTab('Comments');
+      setStack([]);
+    }
   }, [open, workItemId]);
+
+  function openItem(id: string) {
+    setStack((s) => [...s, id]);
+    setTab('Comments');
+  }
+  function goBack() {
+    setStack((s) => s.slice(0, -1));
+    setTab('Comments');
+  }
 
   function onSaveDetails(values: DetailForm) {
     if (!item) return;
@@ -122,6 +167,7 @@ export function WorkItemDrawer({
       dto: buildDto(item, {
         title: values.title,
         description: values.description || null,
+        acceptanceCriteria: values.acceptanceCriteria || null,
         type: Number(values.type),
         priority: Number(values.priority),
         severity: Number(values.severity),
@@ -135,11 +181,22 @@ export function WorkItemDrawer({
 
   function onDelete() {
     if (item && window.confirm(`Delete "${item.title}"?`)) {
-      del.mutate(item.id, { onSuccess: onClose });
+      del.mutate(item.id, {
+        onSuccess: () => (stack.length ? goBack() : onClose()),
+      });
     }
   }
 
+  function toggleWatch() {
+    if (!user?.id) return;
+    if (myWatch) delWatcher.mutate(myWatch.id);
+    else addWatcher.mutate(user.id);
+  }
+
   if (!open) return null;
+
+  const assignedLabels = labels.data?.items ?? [];
+  const reporter = item?.creatorId ? userMap.get(item.creatorId) : undefined;
 
   return createPortal(
     <div className="fixed inset-0 z-[100]">
@@ -166,34 +223,75 @@ export function WorkItemDrawer({
         ) : (
           <>
             {/* Header */}
-            <div className="flex items-start justify-between border-b border-border p-4">
-              <div className="flex items-center gap-2">
-                <Badge variant={TYPE_VARIANTS[item.type]}>{TYPE_LABELS[item.type]}</Badge>
-                <Badge variant={STATUS_VARIANTS[item.status]}>
-                  {STATUS_LABELS[item.status]}
-                </Badge>
-                <Badge variant={PRIORITY_VARIANTS[item.priority]}>
-                  {PRIORITY_LABELS[item.priority]}
-                </Badge>
-              </div>
-              <div className="flex items-center gap-1">
-                {canDelete && (
+            <div className="border-b border-border p-4">
+              <div className="flex items-start justify-between">
+                <div className="flex flex-wrap items-center gap-2">
+                  {stack.length > 0 && (
+                    <button
+                      onClick={goBack}
+                      className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                      aria-label="Back to previous work item"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" /> Back
+                    </button>
+                  )}
+                  <Badge variant={TYPE_VARIANTS[item.type]}>{TYPE_LABELS[item.type]}</Badge>
+                  <Badge variant={STATUS_VARIANTS[item.status]}>
+                    {STATUS_LABELS[item.status]}
+                  </Badge>
+                  <Badge variant={PRIORITY_VARIANTS[item.priority]}>
+                    {PRIORITY_LABELS[item.priority]}
+                  </Badge>
+                </div>
+                <div className="flex items-center gap-1">
+                  {canWatch && (
+                    <button
+                      onClick={toggleWatch}
+                      disabled={addWatcher.isPending || delWatcher.isPending || !user?.id}
+                      className={cn(
+                        'inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium',
+                        myWatch
+                          ? 'bg-primary/10 text-primary'
+                          : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground',
+                      )}
+                      aria-label={myWatch ? 'Unwatch' : 'Watch'}
+                    >
+                      {myWatch ? (
+                        <>
+                          <EyeOff className="h-4 w-4" /> Watching
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="h-4 w-4" /> Watch
+                        </>
+                      )}
+                    </button>
+                  )}
+                  {canDelete && (
+                    <button
+                      onClick={onDelete}
+                      className="rounded-md p-1.5 text-muted-foreground hover:bg-surface-hover hover:text-danger"
+                      aria-label="Delete work item"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
                   <button
-                    onClick={onDelete}
-                    className="rounded-md p-1.5 text-muted-foreground hover:bg-surface-hover hover:text-danger"
-                    aria-label="Delete work item"
+                    onClick={onClose}
+                    className="rounded-md p-1.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                    aria-label="Close"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <X className="h-5 w-5" />
                   </button>
-                )}
-                <button
-                  onClick={onClose}
-                  className="rounded-md p-1.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
-                  aria-label="Close"
-                >
-                  <X className="h-5 w-5" />
-                </button>
+                </div>
               </div>
+              {assignedLabels.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {assignedLabels.map((l) => (
+                    <LabelChip key={l.id} label={l} />
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="flex-1 overflow-y-auto">
@@ -231,22 +329,13 @@ export function WorkItemDrawer({
                     </Select>
                   </Field>
                   <Field label="Assignee" htmlFor="wi-assignee">
-                    <Select
-                      id="wi-assignee"
-                      value={item.assigneeId ?? ''}
+                    <UserPicker
+                      value={item.assigneeId}
                       disabled={!canUpdate || assign.isPending}
-                      onChange={(e) =>
-                        e.target.value &&
-                        assign.mutate({ id: item.id, assigneeId: e.target.value })
-                      }
-                    >
-                      <option value="">Unassigned</option>
-                      {users.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {userDisplayName(u)}
-                        </option>
-                      ))}
-                    </Select>
+                      onChange={(id) => id && assign.mutate({ id: item.id, assigneeId: id })}
+                      allowClear={false}
+                      placeholder="Unassigned"
+                    />
                   </Field>
                 </div>
 
@@ -284,6 +373,46 @@ export function WorkItemDrawer({
                       disabled={!canUpdate}
                       placeholder="Supports Markdown…"
                       {...register('description')}
+                    />
+                  )}
+                </div>
+
+                {/* Acceptance criteria with markdown preview */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-sm font-medium text-foreground">
+                      Acceptance Criteria
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewAc((p) => !p)}
+                      className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                    >
+                      {previewAc ? (
+                        <>
+                          <Pencil className="h-3 w-3" /> Edit
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="h-3 w-3" /> Preview
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  {previewAc ? (
+                    <div className="prose-sm min-h-[80px] rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground">
+                      {watch('acceptanceCriteria') ? (
+                        <ReactMarkdown>{watch('acceptanceCriteria')}</ReactMarkdown>
+                      ) : (
+                        <span className="text-muted-foreground">Nothing to preview.</span>
+                      )}
+                    </div>
+                  ) : (
+                    <Textarea
+                      rows={4}
+                      disabled={!canUpdate}
+                      placeholder="Given / When / Then… (Markdown)"
+                      {...register('acceptanceCriteria')}
                     />
                   )}
                 </div>
@@ -358,16 +487,22 @@ export function WorkItemDrawer({
                   </Field>
                 </div>
 
-                {item.assigneeId && (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Avatar
-                      size="sm"
-                      name={userDisplayName(users.find((u) => u.id === item.assigneeId))}
-                    />
-                    Assigned to{' '}
-                    {userDisplayName(users.find((u) => u.id === item.assigneeId))}
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+                  {item.assigneeId && (
+                    <div className="flex items-center gap-2">
+                      <Avatar
+                        size="sm"
+                        name={userDisplayName(users.find((u) => u.id === item.assigneeId))}
+                      />
+                      Assigned to{' '}
+                      {userDisplayName(users.find((u) => u.id === item.assigneeId))}
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <Avatar size="sm" name={userDisplayName(reporter)} />
+                    Reported by {userDisplayName(reporter)}
                   </div>
-                )}
+                </div>
 
                 {canUpdate && (
                   <div className="flex justify-end">
@@ -398,9 +533,13 @@ export function WorkItemDrawer({
                 </div>
 
                 {tab === 'Comments' && <CommentsTab workItemId={item.id} />}
+                {tab === 'Relationships' && (
+                  <RelationshipsTab workItem={item} onOpenItem={openItem} />
+                )}
+                {tab === 'Labels' && <LabelsTab workItem={item} />}
+                {tab === 'Watchers' && <WatchersTab workItemId={item.id} />}
                 {tab === 'Checklists' && <ChecklistsTab workItemId={item.id} />}
                 {tab === 'Attachments' && <AttachmentsTab workItemId={item.id} />}
-                {tab === 'Links' && <LinksTab workItemId={item.id} />}
                 {tab === 'Time' && <TimeLogsTab workItemId={item.id} />}
                 {tab === 'Activity' && <ActivityTab workItemId={item.id} />}
               </div>
@@ -425,6 +564,7 @@ function buildDto(
     parentWorkItemId: item.parentWorkItemId,
     title: item.title ?? '',
     description: item.description,
+    acceptanceCriteria: item.acceptanceCriteria,
     ownerId: item.ownerId,
     type: item.type,
     status: item.status,

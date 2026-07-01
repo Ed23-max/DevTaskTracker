@@ -7,10 +7,13 @@ import {
   ListTodo,
   Timer,
   Map,
+  Milestone,
   Users,
   UsersRound,
   BarChart3,
+  Bell,
   Settings,
+  ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -20,6 +23,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Group heading this item belongs to. */
   section: string;
+  /** Optional permission required for this item to render in the sidebar. */
+  permission?: string;
 }
 
 export const navItems: NavItem[] = [
@@ -31,9 +36,18 @@ export const navItems: NavItem[] = [
   { label: 'Backlog', to: '/backlog', icon: ListTodo, section: 'Delivery' },
   { label: 'Sprints', to: '/sprints', icon: Timer, section: 'Delivery' },
   { label: 'Roadmap', to: '/roadmap', icon: Map, section: 'Delivery' },
+  { label: 'Planning', to: '/planning', icon: Milestone, section: 'Delivery' },
   { label: 'Standups', to: '/standups', icon: Users, section: 'Collaboration' },
   { label: 'Teams', to: '/teams', icon: UsersRound, section: 'Collaboration' },
+  { label: 'Notifications', to: '/notifications', icon: Bell, section: 'Collaboration' },
   { label: 'Reports', to: '/reports', icon: BarChart3, section: 'Insights' },
+  {
+    label: 'Administration',
+    to: '/admin',
+    icon: ShieldCheck,
+    section: 'System',
+    permission: 'DevTracker.Access.ManageRoles',
+  },
   { label: 'Settings', to: '/settings', icon: Settings, section: 'System' },
 ];
 

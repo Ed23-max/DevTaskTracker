@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/features/auth/auth-context';
 import { navItems, navSections } from './navigation';
 
 interface SidebarProps {
@@ -34,9 +35,16 @@ function Brand({ collapsed }: { collapsed: boolean }) {
 }
 
 function NavList({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
+  const { hasPermission } = useAuth();
+  const visibleItems = navItems.filter(
+    (item) => !item.permission || hasPermission(item.permission),
+  );
+  const visibleSections = navSections.filter((section) =>
+    visibleItems.some((item) => item.section === section),
+  );
   return (
     <nav className="flex-1 space-y-6 overflow-y-auto scrollbar-thin px-3 py-4">
-      {navSections.map((section) => (
+      {visibleSections.map((section) => (
         <div key={section}>
           {!collapsed && (
             <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -44,7 +52,7 @@ function NavList({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: (
             </p>
           )}
           <div className="space-y-1">
-            {navItems
+            {visibleItems
               .filter((item) => item.section === section)
               .map((item) => (
                 <NavLink

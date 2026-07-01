@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
-import { AlertCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Controller, useForm } from 'react-hook-form';
+import { AlertCircle, ExternalLink } from 'lucide-react';
 import { Button, Input, Modal } from '@/components/ui';
+import { UserPicker } from '@/features/common';
 import { Field, Select, Textarea } from './form-controls';
 import { useCompanies, useSaveProject, useWorkspaces } from './hooks';
 import {
@@ -19,6 +21,7 @@ interface FormValues {
   description: string;
   color: string;
   status: ContainerStatus;
+  ownerId: string | null;
 }
 
 export function ProjectModal({
@@ -39,6 +42,7 @@ export function ProjectModal({
     handleSubmit,
     reset,
     watch,
+    control,
     formState: { errors },
   } = useForm<FormValues>({
     defaultValues: {
@@ -49,6 +53,7 @@ export function ProjectModal({
       description: '',
       color: '#0ea5e9',
       status: ContainerStatus.Active,
+      ownerId: null,
     },
   });
 
@@ -65,6 +70,7 @@ export function ProjectModal({
       description: project?.description ?? '',
       color: project?.color ?? '#0ea5e9',
       status: project?.status ?? ContainerStatus.Active,
+      ownerId: project?.ownerId ?? null,
     });
   }, [open, project, defaultWorkspaceId, reset]);
 
@@ -80,6 +86,7 @@ export function ProjectModal({
           description: values.description || null,
           color: values.color || null,
           status: Number(values.status),
+          ownerId: values.ownerId || null,
         },
       },
       { onSuccess: onClose },
@@ -168,8 +175,15 @@ export function ProjectModal({
         </div>
 
         {selectedWorkspaceId && companyList.length === 0 && !companies.isLoading && (
-          <p className="text-xs text-warning">
-            This workspace has no companies yet. Create one before adding projects.
+          <p className="flex items-center gap-1.5 text-xs text-warning">
+            This workspace has no companies yet.
+            <Link
+              to={`/workspaces/${selectedWorkspaceId}?tab=Companies`}
+              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+              onClick={onClose}
+            >
+              Create one in the Companies tab <ExternalLink className="h-3 w-3" />
+            </Link>
           </p>
         )}
 
@@ -195,6 +209,20 @@ export function ProjectModal({
             </div>
           </Field>
         </div>
+
+        <Field label="Owner" htmlFor="pr-owner">
+          <Controller
+            control={control}
+            name="ownerId"
+            render={({ field }) => (
+              <UserPicker
+                value={field.value}
+                onChange={field.onChange}
+                placeholder="Assign an owner…"
+              />
+            )}
+          />
+        </Field>
 
         <Field label="Description" htmlFor="pr-desc">
           <Textarea id="pr-desc" rows={3} {...register('description')} />

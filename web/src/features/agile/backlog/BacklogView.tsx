@@ -1,6 +1,20 @@
 import { useMemo } from 'react';
+import {
+  DndContext,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, Inbox, Layers } from 'lucide-react';
+import { ChevronDown, GripVertical, Inbox, Layers } from 'lucide-react';
 import {
   Badge,
   Card,
@@ -11,6 +25,7 @@ import {
   EmptyState,
 } from '@/components/ui';
 import { useApi } from '@/lib/useApi';
+import { cn } from '@/lib/utils';
 import { useAuth } from '@/features/auth';
 import { useSprints, useWorkItems } from '../api';
 import {
@@ -89,11 +104,15 @@ export function BacklogView({ projectId }: BacklogViewProps) {
   });
   const sprintsQuery = useSprints(projectId);
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+  );
+
+  // Manual rank: order the backlog by its persisted `order` field so drag
+  // reordering is meaningful and sticky.
   const items = useMemo(() => {
     const list = query.data?.items ?? [];
-    return [...list].sort(
-      (a, b) => b.priority - a.priority || a.order - b.order,
-    );
+    return [...list].sort((a, b) => a.order - b.order);
   }, [query.data]);
 
   const sprints = sprintsQuery.data?.items ?? [];
@@ -113,11 +132,7 @@ export function BacklogView({ projectId }: BacklogViewProps) {
       item: WorkItemDto;
       patch: Partial<CreateUpdateWorkItemDto>;
       label: string;
-    }) =>
-      api.put<WorkItemDto>(
-        `/app/work-item/${item.id}`,
-        toUpdateDto(item, patch),
-      ),
+    }) => api.put<WorkItemDto>(`/app/work-item/${item.id}`, toUpdateDto(item, patch)),
     onMutate: async ({ item, patch }) => {
       await queryClient.cancelQueries({
         queryKey: ['agile', 'work-items', projectId],
@@ -155,6 +170,66 @@ export function BacklogView({ projectId }: BacklogViewProps) {
       }),
   });
 
+  const reorderMutation = useMutation({
+    mutationFn: (updates: { item: WorkItemDto; order: number }[]) =>
+      Promise.all(
+        updates.map((u) =>
+          api.put<WorkItemDto>(
+            `/app/work-item/${u.item.id}`,
+            toUpdateDto(u.item, { order: u.order }),
+          ),
+        ),
+      ),
+    onMutate: async (updates) => {
+      await queryClient.cancelQueries({
+        queryKey: ['agile', 'work-items', projectId],
+      });
+      const snapshots = queryClient.getQueriesData<PagedResult<WorkItemDto>>({
+        queryKey: ['agile', 'work-items', projectId],
+      });
+      const orderById = new Map(updates.map((u) => [u.item.id, u.order]));
+      queryClient.setQueriesData<PagedResult<WorkItemDto>>(
+        { queryKey: ['agile', 'work-items', projectId] },
+        (old) =>
+          old
+            ? {
+                ...old,
+                items: old.items.map((it) =>
+                  orderById.has(it.id)
+                    ? { ...it, order: orderById.get(it.id)! }
+                    : it,
+                ),
+              }
+            : old,
+      );
+      return { snapshots };
+    },
+    onError: (_error, _vars, context) => {
+      context?.snapshots.forEach(([key, data]) =>
+        queryClient.setQueryData(key, data),
+      );
+      toastError('Could not reorder', 'The order was reverted.');
+    },
+    onSuccess: () => toastSuccess('Backlog reordered'),
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['agile', 'work-items', projectId],
+      }),
+  });
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = items.findIndex((i) => i.id === String(active.id));
+    const newIndex = items.findIndex((i) => i.id === String(over.id));
+    if (oldIndex < 0 || newIndex < 0) return;
+    const reordered = arrayMove(items, oldIndex, newIndex);
+    const updates = reordered
+      .map((item, index) => ({ item, order: index }))
+      .filter((u) => u.item.order !== u.order);
+    if (updates.length > 0) reorderMutation.mutate(updates);
+  }
+
   if (query.isLoading) return <LoadingPanel label="Loading backlog…" />;
   if (query.isError)
     return <ErrorPanel error={query.error} onRetry={() => query.refetch()} />;
@@ -180,49 +255,28 @@ export function BacklogView({ projectId }: BacklogViewProps) {
       ) : (
         <Card>
           <CardContent className="p-0">
-            <ul className="divide-y divide-border">
-              {items.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-foreground">
-                      {item.title ?? 'Untitled'}
-                    </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      <Badge variant={TYPE_BADGE_VARIANT[item.type] ?? 'default'}>
-                        {typeLabel(item.type)}
-                      </Badge>
-                      {item.storyPoints != null && (
-                        <Badge variant="outline">{item.storyPoints} pts</Badge>
-                      )}
-                      {item.sprintId && (
-                        <Badge variant="primary">
-                          {sprintName(item.sprintId) ?? 'In sprint'}
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <PriorityPicker
+            <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+              <SortableContext
+                items={items.map((i) => i.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                <ul className="divide-y divide-border">
+                  {items.map((item) => (
+                    <BacklogRow
+                      key={item.id}
                       item={item}
-                      disabled={!canEdit || mutation.isPending}
-                      onPick={(priority) =>
+                      sprints={sprints}
+                      sprintName={sprintName}
+                      canEdit={canEdit}
+                      pending={mutation.isPending || reorderMutation.isPending}
+                      onPickPriority={(priority) =>
                         mutation.mutate({
                           item,
                           patch: { priority },
                           label: 'Priority updated',
                         })
                       }
-                    />
-                    <SprintPicker
-                      item={item}
-                      sprints={sprints}
-                      disabled={!canEdit || mutation.isPending}
-                      currentName={sprintName(item.sprintId)}
-                      onPick={(sprintId) =>
+                      onPickSprint={(sprintId) =>
                         mutation.mutate({
                           item,
                           patch: { sprintId },
@@ -232,14 +286,96 @@ export function BacklogView({ projectId }: BacklogViewProps) {
                         })
                       }
                     />
-                  </div>
-                </li>
-              ))}
-            </ul>
+                  ))}
+                </ul>
+              </SortableContext>
+            </DndContext>
           </CardContent>
         </Card>
       )}
     </div>
+  );
+}
+
+function BacklogRow({
+  item,
+  sprints,
+  sprintName,
+  canEdit,
+  pending,
+  onPickPriority,
+  onPickSprint,
+}: {
+  item: WorkItemDto;
+  sprints: SprintDto[];
+  sprintName: (id: string | null) => string | null;
+  canEdit: boolean;
+  pending: boolean;
+  onPickPriority: (p: WorkItemPriority) => void;
+  onPickSprint: (id: string | null) => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: item.id, disabled: !canEdit });
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={cn(
+        'flex flex-col gap-3 bg-surface p-4 sm:flex-row sm:items-center',
+        isDragging && 'opacity-50',
+      )}
+    >
+      {canEdit && (
+        <div
+          className="hidden cursor-grab touch-none text-muted-foreground/50 transition-colors hover:text-muted-foreground active:cursor-grabbing sm:block"
+          aria-label="Drag to reorder"
+          {...attributes}
+          {...listeners}
+        >
+          <GripVertical className="h-4 w-4" />
+        </div>
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-foreground">
+          {item.title ?? 'Untitled'}
+        </p>
+        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+          <Badge variant={TYPE_BADGE_VARIANT[item.type] ?? 'default'}>
+            {typeLabel(item.type)}
+          </Badge>
+          {item.storyPoints != null && (
+            <Badge variant="outline">{item.storyPoints} pts</Badge>
+          )}
+          {item.sprintId && (
+            <Badge variant="primary">
+              {sprintName(item.sprintId) ?? 'In sprint'}
+            </Badge>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <PriorityPicker
+          item={item}
+          disabled={!canEdit || pending}
+          onPick={onPickPriority}
+        />
+        <SprintPicker
+          item={item}
+          sprints={sprints}
+          disabled={!canEdit || pending}
+          currentName={sprintName(item.sprintId)}
+          onPick={onPickSprint}
+        />
+      </div>
+    </li>
   );
 }
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
-import { Ban, Mail, Plus } from 'lucide-react';
+import { Ban, Check, Copy, Link2, Mail, Plus } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -13,6 +13,7 @@ import {
 } from '@/components/ui';
 import { useApi } from '@/lib/useApi';
 import { useAuth } from '@/features/auth';
+import { UserPicker, toastError, toastSuccess } from '@/features/common';
 import { AsyncSection } from './AsyncSection';
 import {
   INVITATION_STATUS_META,
@@ -36,13 +37,21 @@ function formatDate(value: string): string {
   }
 }
 
+/** Builds the public accept link surfaced to the inviter (email is dev-only). */
+function acceptLink(token: string): string {
+  return `${window.location.origin}/accept?token=${encodeURIComponent(token)}`;
+}
+
 export function InvitationsTab() {
   const api = useApi();
   const queryClient = useQueryClient();
   const { hasPermission } = useAuth();
   const canCreate = hasPermission('DevTracker.Organization.Invitations.Create');
-  const canRevoke = hasPermission('DevTracker.Organization.Invitations.Delete');
+  const canRevoke = hasPermission('DevTracker.Organization.Invitations.Revoke');
   const [open, setOpen] = useState(false);
+  const [invitedUserId, setInvitedUserId] = useState<string | null>(null);
+  const [created, setCreated] = useState<InvitationDto | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const query = useQuery({
     queryKey: ['invitations'],
@@ -58,6 +67,14 @@ export function InvitationsTab() {
     defaultValues: { email: '', validForDays: 7, projectId: '', teamId: '' },
   });
 
+  function closeModal() {
+    setOpen(false);
+    setCreated(null);
+    setCopied(false);
+    setInvitedUserId(null);
+    reset();
+  }
+
   const createMutation = useMutation({
     mutationFn: (values: InviteForm) => {
       const body: CreateInvitationDto = {
@@ -65,28 +82,51 @@ export function InvitationsTab() {
         validForDays: Number(values.validForDays) || null,
         projectId: values.projectId.trim() || null,
         teamId: values.teamId.trim() || null,
+        invitedUserId: invitedUserId || null,
       };
       return api.post<InvitationDto>('/app/invitation', body);
     },
-    onSuccess: () => {
-      setOpen(false);
-      reset();
+    onSuccess: (invitation) => {
+      setCreated(invitation);
       queryClient.invalidateQueries({ queryKey: ['invitations'] });
     },
+    onError: () => toastError('Could not create the invitation.'),
   });
 
   const revokeMutation = useMutation({
     mutationFn: (id: string) =>
       api.post<InvitationDto>(`/app/invitation/${id}/revoke`),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ['invitations'] }),
+    onSuccess: () => {
+      toastSuccess('Invitation revoked.');
+      queryClient.invalidateQueries({ queryKey: ['invitations'] });
+    },
+    onError: () => toastError('Could not revoke the invitation.'),
   });
+
+  async function copyLink(token: string) {
+    try {
+      await navigator.clipboard.writeText(acceptLink(token));
+      setCopied(true);
+      toastSuccess('Invite link copied.');
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toastError('Copy failed — select and copy the link manually.');
+    }
+  }
 
   return (
     <div className="space-y-4">
       {canCreate && (
         <div className="flex justify-end">
-          <Button size="sm" onClick={() => setOpen(true)}>
+          <Button
+            size="sm"
+            onClick={() => {
+              setCreated(null);
+              setInvitedUserId(null);
+              reset();
+              setOpen(true);
+            }}
+          >
             <Plus className="h-4 w-4" /> New invitation
           </Button>
         </div>
@@ -124,8 +164,18 @@ export function InvitationsTab() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
                     <Badge variant={meta.variant}>{meta.label}</Badge>
+                    {isPending && inv.token && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => copyLink(inv.token as string)}
+                        title="Copy invite link"
+                      >
+                        <Link2 className="h-4 w-4" /> Copy link
+                      </Button>
+                    )}
                     {canRevoke && isPending && (
                       <Button
                         size="sm"
@@ -149,65 +199,111 @@ export function InvitationsTab() {
 
       <Modal
         open={open}
-        onClose={() => setOpen(false)}
-        title="New invitation"
-        description="Send an invitation by email."
+        onClose={closeModal}
+        title={created ? 'Invitation created' : 'New invitation'}
+        description={
+          created
+            ? 'Share this link with the invitee (email delivery is dev-only).'
+            : 'Send an invitation by email.'
+        }
       >
-        <form
-          onSubmit={handleSubmit((values) => createMutation.mutate(values))}
-          className="space-y-4 p-5"
-        >
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-foreground">
-              Email
-            </label>
-            <Input
-              type="email"
-              invalid={!!formState.errors.email}
-              placeholder="person@example.com"
-              {...register('email', { required: true })}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
+        {created ? (
+          <div className="space-y-4 p-5">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-foreground">
-                Valid for (days)
+                Invite link
               </label>
-              <Input
-                type="number"
-                min={1}
-                {...register('validForDays', { valueAsNumber: true })}
-              />
+              <div className="flex items-center gap-2">
+                <Input
+                  readOnly
+                  value={created.token ? acceptLink(created.token) : ''}
+                  onFocus={(e) => e.currentTarget.select()}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    created.token && copyLink(created.token)
+                  }
+                  disabled={!created.token}
+                >
+                  {copied ? (
+                    <Check className="h-4 w-4" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                The invitee opens this link to accept and join.
+              </p>
+            </div>
+            <div className="flex justify-end">
+              <Button type="button" onClick={closeModal}>
+                Done
+              </Button>
             </div>
           </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-foreground">
-              Project ID
-            </label>
-            <Input placeholder="Optional" {...register('projectId')} />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-foreground">
-              Team ID
-            </label>
-            <Input placeholder="Optional" {...register('teamId')} />
-          </div>
-          {createMutation.isError && (
-            <p className="text-sm text-danger">Could not send invitation.</p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" isLoading={createMutation.isPending}>
-              Send invite
-            </Button>
-          </div>
-        </form>
+        ) : (
+          <form
+            onSubmit={handleSubmit((values) => createMutation.mutate(values))}
+            className="space-y-4 p-5"
+          >
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-foreground">
+                Email
+              </label>
+              <Input
+                type="email"
+                invalid={!!formState.errors.email}
+                placeholder="person@example.com"
+                {...register('email', { required: true })}
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-foreground">
+                Existing user (optional)
+              </label>
+              <UserPicker
+                value={invitedUserId}
+                onChange={setInvitedUserId}
+                placeholder="Link to a directory user…"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-foreground">
+                  Valid for (days)
+                </label>
+                <Input
+                  type="number"
+                  min={1}
+                  {...register('validForDays', { valueAsNumber: true })}
+                />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-foreground">
+                Project ID
+              </label>
+              <Input placeholder="Optional" {...register('projectId')} />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-foreground">
+                Team ID
+              </label>
+              <Input placeholder="Optional" {...register('teamId')} />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={closeModal}>
+                Cancel
+              </Button>
+              <Button type="submit" isLoading={createMutation.isPending}>
+                Send invite
+              </Button>
+            </div>
+          </form>
+        )}
       </Modal>
     </div>
   );

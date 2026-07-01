@@ -4,16 +4,23 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useApi } from '@/lib/useApi';
+import { useAuth } from '@/features/auth/auth-context';
 import type { PagedResult } from '@/features/hierarchy/types';
 import type {
   ActivityLogDto,
+  AssignWorkItemLabelDto,
   AttachmentDownloadDto,
   AttachmentDto,
   ChecklistDto,
   CommentDto,
+  CreateActivityLogDto,
   CreateUpdateCommentDto,
+  CreateUpdateLabelDto,
+  CreateUpdateWatcherDto,
   CreateUpdateWorkItemDto,
+  LabelDto,
   TimeLogDto,
+  WatcherDto,
   WorkItemDto,
   WorkItemLinkDto,
   WorkItemLinkType,
@@ -24,6 +31,10 @@ import type {
 
 const MAX = 200;
 const ENTITY_TYPE = 'WorkItem';
+
+interface ListResult<T> {
+  items: T[];
+}
 
 // --- Work items --------------------------------------------------------------
 
@@ -65,6 +76,22 @@ export function useWorkItem(id: string | undefined) {
     queryKey: ['work-item', id],
     queryFn: () => api.get<WorkItemDto>(`/app/work-item/${id}`),
     enabled: !!id,
+  });
+}
+
+export function useChildWorkItems(parentWorkItemId: string | undefined, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['work-items', 'children', parentWorkItemId],
+    queryFn: () =>
+      api.get<PagedResult<WorkItemDto>>('/app/work-item', {
+        params: {
+          ParentWorkItemId: parentWorkItemId,
+          MaxResultCount: MAX,
+          Sorting: 'order',
+        },
+      }),
+    enabled: enabled && !!parentWorkItemId,
   });
 }
 
@@ -116,6 +143,30 @@ export function useAssignWorkItem() {
   });
 }
 
+// --- Activity recording ------------------------------------------------------
+
+/**
+ * Records a client-initiated activity (comment/attachment/checklist/time) onto
+ * the work item timeline. Status/assign/create are recorded server-side.
+ */
+export function useRecordActivity() {
+  const api = useApi();
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: (vars: { entityId: string; action: string; dataJson?: string }) =>
+      api.post('/app/activity-log/record', {
+        entityType: ENTITY_TYPE,
+        entityId: vars.entityId,
+        userId: user?.id ?? null,
+        action: vars.action,
+        dataJson: vars.dataJson ?? null,
+      } satisfies CreateActivityLogDto),
+    onSuccess: (_d, vars) =>
+      qc.invalidateQueries({ queryKey: ['activity', vars.entityId] }),
+  });
+}
+
 // --- Comments ----------------------------------------------------------------
 
 export function useComments(workItemId: string | undefined, enabled = true) {
@@ -138,6 +189,7 @@ export function useComments(workItemId: string | undefined, enabled = true) {
 export function useAddComment(workItemId: string) {
   const api = useApi();
   const qc = useQueryClient();
+  const record = useRecordActivity();
   return useMutation({
     mutationFn: (text: string) =>
       api.post<CommentDto>('/app/comment', {
@@ -145,7 +197,10 @@ export function useAddComment(workItemId: string) {
         entityId: workItemId,
         text,
       } satisfies CreateUpdateCommentDto),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['comments', workItemId] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['comments', workItemId] });
+      record.mutate({ entityId: workItemId, action: 'CommentAdded' });
+    },
   });
 }
 
@@ -194,10 +249,14 @@ export function useDeleteChecklist(workItemId: string) {
 export function useAddChecklistItem(workItemId: string) {
   const api = useApi();
   const qc = useQueryClient();
+  const record = useRecordActivity();
   return useMutation({
     mutationFn: ({ checklistId, text }: { checklistId: string; text: string }) =>
       api.post(`/app/checklist/${checklistId}/item`, { text }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['checklists', workItemId] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['checklists', workItemId] });
+      record.mutate({ entityId: workItemId, action: 'ChecklistItemAdded' });
+    },
   });
 }
 
@@ -251,6 +310,7 @@ export function useAttachments(workItemId: string | undefined, enabled = true) {
 export function useUploadAttachment(workItemId: string) {
   const api = useApi();
   const qc = useQueryClient();
+  const record = useRecordActivity();
   return useMutation({
     mutationFn: async (file: File) => {
       const content = await fileToBase64(file);
@@ -262,7 +322,10 @@ export function useUploadAttachment(workItemId: string) {
         content,
       });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['attachments', workItemId] }),
+    onSuccess: (_d, file) => {
+      qc.invalidateQueries({ queryKey: ['attachments', workItemId] });
+      record.mutate({ entityId: workItemId, action: 'AttachmentAdded', dataJson: file.name });
+    },
   });
 }
 
@@ -352,12 +415,18 @@ export function useTimeLogs(workItemId: string | undefined, enabled = true) {
 export function useAddTimeLog(workItemId: string) {
   const api = useApi();
   const qc = useQueryClient();
+  const record = useRecordActivity();
   return useMutation({
     mutationFn: (dto: { userId: string; minutes: number; workedOn: string; notes?: string }) =>
       api.post<TimeLogDto>('/app/time-log', { workItemId, ...dto }),
-    onSuccess: () => {
+    onSuccess: (_d, dto) => {
       qc.invalidateQueries({ queryKey: ['time-logs', workItemId] });
       qc.invalidateQueries({ queryKey: ['work-item', workItemId] });
+      record.mutate({
+        entityId: workItemId,
+        action: 'TimeLogged',
+        dataJson: String(dto.minutes),
+      });
     },
   });
 }
@@ -387,6 +456,195 @@ export function useActivity(workItemId: string | undefined, enabled = true) {
         },
       }),
     enabled: enabled && !!workItemId,
+  });
+}
+
+// --- Labels ------------------------------------------------------------------
+
+export function useProjectLabels(projectId: string | undefined, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['labels', 'project', projectId],
+    queryFn: () =>
+      api.get<PagedResult<LabelDto>>('/app/label', {
+        params: { ProjectId: projectId, MaxResultCount: MAX, Sorting: 'name' },
+      }),
+    enabled: enabled && !!projectId,
+  });
+}
+
+export function useWorkItemLabels(workItemId: string | undefined, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['labels', 'work-item', workItemId],
+    queryFn: () =>
+      api.get<ListResult<LabelDto>>(`/app/label/work-item-labels/${workItemId}`),
+    enabled: enabled && !!workItemId,
+  });
+}
+
+export function useSaveLabel(projectId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, dto }: { id?: string; dto: CreateUpdateLabelDto }) =>
+      id
+        ? api.put<LabelDto>(`/app/label/${id}`, dto)
+        : api.post<LabelDto>('/app/label', dto),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['labels', 'project', projectId] }),
+  });
+}
+
+export function useDeleteLabel(projectId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/app/label/${id}`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['labels', 'project', projectId] });
+      qc.invalidateQueries({ queryKey: ['labels', 'work-item'] });
+    },
+  });
+}
+
+export function useAssignLabel(workItemId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (labelId: string) =>
+      api.post('/app/label/assign-to-work-item', {
+        workItemId,
+        labelId,
+      } satisfies AssignWorkItemLabelDto),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ['labels', 'work-item', workItemId] }),
+  });
+}
+
+export function useUnassignLabel(workItemId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (labelId: string) =>
+      api.delete('/app/label/from-work-item', {
+        params: { WorkItemId: workItemId, LabelId: labelId },
+      }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ['labels', 'work-item', workItemId] }),
+  });
+}
+
+// --- Watchers ----------------------------------------------------------------
+
+export function useWatchers(workItemId: string | undefined, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['watchers', workItemId],
+    queryFn: () =>
+      api.get<PagedResult<WatcherDto>>('/app/watcher', {
+        params: {
+          EntityType: ENTITY_TYPE,
+          EntityId: workItemId,
+          MaxResultCount: MAX,
+        },
+      }),
+    enabled: enabled && !!workItemId,
+  });
+}
+
+export function useAddWatcher(workItemId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) =>
+      api.post<WatcherDto>('/app/watcher', {
+        entityType: ENTITY_TYPE,
+        entityId: workItemId,
+        userId,
+      } satisfies CreateUpdateWatcherDto),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['watchers', workItemId] }),
+  });
+}
+
+export function useDeleteWatcher(workItemId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/app/watcher/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['watchers', workItemId] }),
+  });
+}
+
+// --- Generic entity activity / attachments (Project tabs) --------------------
+
+export function useEntityActivity(
+  entityType: string,
+  entityId: string | undefined,
+  enabled = true,
+) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['activity', entityType, entityId],
+    queryFn: () =>
+      api.get<PagedResult<ActivityLogDto>>('/app/activity-log', {
+        params: {
+          EntityType: entityType,
+          EntityId: entityId,
+          MaxResultCount: MAX,
+          Sorting: 'timestamp desc',
+        },
+      }),
+    enabled: enabled && !!entityId,
+  });
+}
+
+export function useEntityAttachments(
+  entityType: string,
+  entityId: string | undefined,
+  enabled = true,
+) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['attachments', entityType, entityId],
+    queryFn: () =>
+      api.get<PagedResult<AttachmentDto>>('/app/attachment', {
+        params: {
+          EntityType: entityType,
+          EntityId: entityId,
+          MaxResultCount: MAX,
+          Sorting: 'creationTime desc',
+        },
+      }),
+    enabled: enabled && !!entityId,
+  });
+}
+
+export function useUploadEntityAttachment(entityType: string, entityId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const content = await fileToBase64(file);
+      return api.post<AttachmentDto>('/app/attachment/upload', {
+        entityType,
+        entityId,
+        fileName: file.name,
+        contentType: file.type || 'application/octet-stream',
+        content,
+      });
+    },
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ['attachments', entityType, entityId] }),
+  });
+}
+
+export function useDeleteEntityAttachment(entityType: string, entityId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/app/attachment/${id}`),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ['attachments', entityType, entityId] }),
   });
 }
 

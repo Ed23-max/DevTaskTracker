@@ -35,3 +35,6 @@ build/
 .idea/
 *.swp
 Thumbs.db
+
+#claude
+.claude/

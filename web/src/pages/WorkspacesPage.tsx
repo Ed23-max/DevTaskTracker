@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   FolderGit2,
   MoreVertical,
@@ -118,10 +119,10 @@ export function WorkspacesPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {workspaces.map((ws) => (
-            <Card key={ws.id} className="transition-shadow hover:shadow-md">
+            <Card key={ws.id} className="group relative transition-shadow hover:shadow-md">
               <CardContent className="p-5">
                 <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
+                  <Link to={`/workspaces/${ws.id}`} className="flex items-center gap-3">
                     <span
                       className="flex h-10 w-10 items-center justify-center rounded-lg text-sm font-semibold text-white"
                       style={{ backgroundColor: ws.color || '#6366f1' }}
@@ -129,12 +130,14 @@ export function WorkspacesPage() {
                       {(ws.title ?? '?').slice(0, 2).toUpperCase()}
                     </span>
                     <div>
-                      <h3 className="font-semibold text-foreground">{ws.title}</h3>
+                      <h3 className="font-semibold text-foreground group-hover:text-primary">
+                        {ws.title}
+                      </h3>
                       {ws.slug && (
                         <p className="text-xs text-muted-foreground">/{ws.slug}</p>
                       )}
                     </div>
-                  </div>
+                  </Link>
                   {(canEdit || canDelete) && (
                     <Dropdown
                       trigger={({ toggle }) => (

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { AlertCircle } from 'lucide-react';
 import { Button, Input, Modal } from '@/components/ui';
+import { UserPicker } from '@/features/common';
 import { Field, Select, Textarea } from './form-controls';
 import { useSaveWorkspace } from './hooks';
 import {
@@ -17,6 +18,7 @@ interface FormValues {
   description: string;
   color: string;
   status: ContainerStatus;
+  ownerId: string | null;
 }
 
 function slugify(v: string): string {
@@ -43,6 +45,7 @@ export function WorkspaceModal({
     reset,
     setValue,
     watch,
+    control,
     formState: { errors },
   } = useForm<FormValues>({
     defaultValues: {
@@ -51,6 +54,7 @@ export function WorkspaceModal({
       description: '',
       color: '#6366f1',
       status: ContainerStatus.Active,
+      ownerId: null,
     },
   });
 
@@ -62,6 +66,7 @@ export function WorkspaceModal({
       description: workspace?.description ?? '',
       color: workspace?.color ?? '#6366f1',
       status: workspace?.status ?? ContainerStatus.Active,
+      ownerId: workspace?.ownerId ?? null,
     });
   }, [open, workspace, reset]);
 
@@ -77,6 +82,7 @@ export function WorkspaceModal({
           description: values.description || null,
           color: values.color || null,
           status: Number(values.status),
+          ownerId: values.ownerId || null,
         },
       },
       { onSuccess: onClose },
@@ -137,6 +143,20 @@ export function WorkspaceModal({
             />
             <span className="text-sm text-muted-foreground">{watch('color')}</span>
           </div>
+        </Field>
+
+        <Field label="Owner" htmlFor="ws-owner">
+          <Controller
+            control={control}
+            name="ownerId"
+            render={({ field }) => (
+              <UserPicker
+                value={field.value}
+                onChange={field.onChange}
+                placeholder="Assign an owner…"
+              />
+            )}
+          />
         </Field>
 
         <Field label="Description" htmlFor="ws-desc">

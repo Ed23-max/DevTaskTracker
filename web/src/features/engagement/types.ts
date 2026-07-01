@@ -83,26 +83,96 @@ export interface StatusBreakdownDto {
   statusCounts: StatusCountDto[] | null;
 }
 
+// --- Dashboard --------------------------------------------------------------
+
+/** DevTracker.Engagement.Dashboards.ProjectDashboardDto */
+export interface ProjectDashboardDto {
+  projectId: string;
+  totalCount: number;
+  doneCount: number;
+  percentDone: number;
+  overdueCount: number;
+  blockedCount: number;
+  statusCounts: StatusCountDto[] | null;
+  workload: WorkloadItemDto[] | null;
+}
+
+/** DevTracker.Collaboration.Activities.ActivityLogDto */
+export interface ActivityLogDto {
+  id: string;
+  entityType: string | null;
+  entityId: string | null;
+  userId: string | null;
+  action: string | null;
+  dataJson: string | null;
+  timestamp: string;
+}
+
+/** Subset of Hierarchy.WorkItemDto consumed by dashboard widgets. */
+export interface WorkItemSummaryDto {
+  id: string;
+  title: string | null;
+  projectId: string;
+  status: number;
+  priority: number;
+  type: number;
+  dueDate: string | null;
+  assigneeId: string | null;
+}
+
+/** Subset of Agile.Sprints.SprintDto consumed by the dashboard sprint widget. */
+export interface SprintSummaryDto {
+  id: string;
+  projectId: string;
+  title: string | null;
+  goal: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  status: number;
+  committedPoints: number;
+}
+
 // --- Enum label helpers -----------------------------------------------------
 
-/** WorkItemStatus: Backlog=0 .. Released=6. */
+/** WorkItemStatus: Backlog=0,Todo=1,InProgress=2,Review=3,Testing=4,Done=5,Released=6. */
 export const WORK_ITEM_STATUS_LABELS: Record<number, string> = {
   0: 'Backlog',
   1: 'To Do',
   2: 'In Progress',
   3: 'In Review',
-  4: 'Done',
-  5: 'Accepted',
+  4: 'Testing',
+  5: 'Done',
   6: 'Released',
 };
 
+/** WorkItemPriority: Lowest=0,Low=1,Medium=2,High=3,Highest=4,Critical=5. */
 export const WORK_ITEM_PRIORITY_LABELS: Record<number, string> = {
-  0: 'None',
+  0: 'Lowest',
   1: 'Low',
   2: 'Medium',
   3: 'High',
-  4: 'Critical',
-  5: 'Blocker',
+  4: 'Highest',
+  5: 'Critical',
+};
+
+/** WorkItemType: Epic=0,Feature=1,Task=2,Subtask=3,Bug=4,ChangeRequest=5,TechnicalDebt=6,Spike=7,Documentation=8. */
+export const WORK_ITEM_TYPE_LABELS: Record<number, string> = {
+  0: 'Epic',
+  1: 'Feature',
+  2: 'Task',
+  3: 'Subtask',
+  4: 'Bug',
+  5: 'Change Request',
+  6: 'Technical Debt',
+  7: 'Spike',
+  8: 'Documentation',
+};
+
+/** SprintStatus: Planned=0,Active=1,Completed=2. */
+export const SPRINT_STATUS_LABELS: Record<number, string> = {
+  0: 'Planned',
+  1: 'Active',
+  2: 'Completed',
 };
 
 export function workItemStatusLabel(status: number): string {
@@ -111,4 +181,12 @@ export function workItemStatusLabel(status: number): string {
 
 export function workItemPriorityLabel(priority: number): string {
   return WORK_ITEM_PRIORITY_LABELS[priority] ?? `P${priority}`;
+}
+
+export function workItemTypeLabel(type: number): string {
+  return WORK_ITEM_TYPE_LABELS[type] ?? `Type ${type}`;
+}
+
+export function sprintStatusLabel(status: number): string {
+  return SPRINT_STATUS_LABELS[status] ?? `Status ${status}`;
 }

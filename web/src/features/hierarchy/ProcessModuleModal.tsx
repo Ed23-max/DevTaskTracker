@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { AlertCircle } from 'lucide-react';
 import { Button, Input, Modal } from '@/components/ui';
+import { UserPicker } from '@/features/common';
 import { Field, Select, Textarea } from './form-controls';
 import { useProcesses, useSaveModule, useSaveProcess } from './hooks';
 import {
@@ -18,6 +19,7 @@ interface FormValues {
   status: ContainerStatus;
   order: number;
   processId: string;
+  ownerId: string | null;
 }
 
 /** Create/edit a Process or a Module under a project. */
@@ -46,6 +48,7 @@ export function ProcessModuleModal({
     register,
     handleSubmit,
     reset,
+    control,
     formState: { errors },
   } = useForm<FormValues>({
     defaultValues: {
@@ -54,6 +57,7 @@ export function ProcessModuleModal({
       status: ContainerStatus.Active,
       order: 0,
       processId: '',
+      ownerId: null,
     },
   });
 
@@ -65,6 +69,7 @@ export function ProcessModuleModal({
       status: editing?.status ?? ContainerStatus.Active,
       order: editing?.order ?? 0,
       processId: module?.processId ?? '',
+      ownerId: editing?.ownerId ?? null,
     });
   }, [open, editing, module, reset]);
 
@@ -72,6 +77,7 @@ export function ProcessModuleModal({
     const base = {
       title: values.title,
       description: values.description || null,
+      ownerId: values.ownerId || null,
       status: Number(values.status),
       order: Number(values.order),
     };
@@ -146,6 +152,20 @@ export function ProcessModuleModal({
             <Input id="cm-order" type="number" {...register('order', { valueAsNumber: true })} />
           </Field>
         </div>
+
+        <Field label="Owner" htmlFor="cm-owner">
+          <Controller
+            control={control}
+            name="ownerId"
+            render={({ field }) => (
+              <UserPicker
+                value={field.value}
+                onChange={field.onChange}
+                placeholder="Assign an owner…"
+              />
+            )}
+          />
+        </Field>
 
         <Field label="Description" htmlFor="cm-desc">
           <Textarea id="cm-desc" rows={3} {...register('description')} />

@@ -54,6 +54,21 @@ export interface CompanyDto extends AuditedEntity {
   workspaceId: string;
   status: ContainerStatus;
   industry: string | null;
+  startDate: string | null;
+  dueDate: string | null;
+  completedDate: string | null;
+}
+
+export interface CreateUpdateCompanyDto {
+  workspaceId: string;
+  title: string;
+  description?: string | null;
+  ownerId?: string | null;
+  status: ContainerStatus;
+  industry?: string | null;
+  startDate?: string | null;
+  dueDate?: string | null;
+  completedDate?: string | null;
 }
 
 export interface ProjectDto extends AuditedEntity {
@@ -100,6 +115,7 @@ export interface CreateUpdateProcessDto {
   projectId: string;
   title: string;
   description?: string | null;
+  ownerId?: string | null;
   status: ContainerStatus;
   order: number;
 }
@@ -119,8 +135,38 @@ export interface CreateUpdateModuleDto {
   processId: string;
   title: string;
   description?: string | null;
+  ownerId?: string | null;
   status: ContainerStatus;
   order: number;
+}
+
+/** Resource-scoped membership (workspace/project role assignment). */
+export interface ResourceMemberDto {
+  id: string;
+  tenantId: string | null;
+  resourceType: string | null;
+  resourceId: string;
+  userId: string;
+  scopeRole: string | null;
+  creationTime: string;
+}
+
+export interface GrantResourceRoleInput {
+  resourceType: string;
+  resourceId: string;
+  userId: string;
+  scopeRole: string;
+}
+
+/** Activity-log entry from the collaboration activity feed. */
+export interface ActivityLogDto {
+  id: string;
+  entityType: string | null;
+  entityId: string;
+  userId: string | null;
+  action: string | null;
+  dataJson: string | null;
+  timestamp: string;
 }
 
 /** ABP user lookup record (from /api/identity/users/lookup/search). */

@@ -13,14 +13,63 @@ import {
 } from '@/components/ui';
 import { useApi } from '@/lib/useApi';
 import { useAuth } from '@/features/auth';
+import { UserPicker, toastError } from '@/features/common';
 import { AsyncSection } from './AsyncSection';
 import {
   AVAILABILITY_META,
   type AddMemberSkillDto,
   type CreateUpdateMemberProfileDto,
   type MemberProfileDto,
+  type MemberWorkloadDto,
   type PagedResult,
 } from './types';
+
+/**
+ * Small capacity-vs-assignment bar (audit L4). Load is expressed as a soft
+ * ratio of assigned projects to a capacity-derived project ceiling
+ * (~1 project per 8h/week), so the fill reflects real backend numbers.
+ */
+function WorkloadBar({ userId }: { userId: string }) {
+  const api = useApi();
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['member-workload', userId],
+    queryFn: () =>
+      api.get<MemberWorkloadDto>(`/app/member-profile/workload/${userId}`),
+    staleTime: 60_000,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="mt-4 h-1.5 w-full animate-pulse rounded-full bg-muted" />
+    );
+  }
+  if (isError || !data) return null;
+
+  const capProjects = Math.max(1, Math.round(data.weeklyCapacityHours / 8));
+  const ratio = capProjects > 0 ? data.assignedProjectCount / capProjects : 0;
+  const pct = Math.min(100, Math.round(ratio * 100));
+  const barColor =
+    ratio >= 1 ? 'bg-danger' : ratio >= 0.7 ? 'bg-warning' : 'bg-success';
+
+  return (
+    <div className="mt-4">
+      <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
+        <span>Workload</span>
+        <span>
+          {data.assignedProjectCount} project
+          {data.assignedProjectCount === 1 ? '' : 's'} ·{' '}
+          {data.weeklyCapacityHours}h/wk
+        </span>
+      </div>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+        <div
+          className={`h-full rounded-full transition-all ${barColor}`}
+          style={{ width: `${Math.max(pct, data.assignedProjectCount > 0 ? 6 : 0)}%` }}
+        />
+      </div>
+    </div>
+  );
+}
 
 interface ProfileForm {
   userId: string;
@@ -40,6 +89,9 @@ export function MemberProfilesTab() {
   const queryClient = useQueryClient();
   const { hasPermission } = useAuth();
   const canEdit = hasPermission('DevTracker.Organization.MemberProfiles.Update');
+  const canManageSkills = hasPermission(
+    'DevTracker.Organization.MemberProfiles.ManageSkills',
+  );
   const [profileOpen, setProfileOpen] = useState(false);
   const [skillsFor, setSkillsFor] = useState<MemberProfileDto | null>(null);
 
@@ -79,6 +131,7 @@ export function MemberProfilesTab() {
       profileForm.reset();
       queryClient.invalidateQueries({ queryKey: ['member-profiles'] });
     },
+    onError: () => toastError('Could not save the profile.'),
   });
 
   const skillForm = useForm<SkillForm>({
@@ -97,8 +150,11 @@ export function MemberProfilesTab() {
       skillForm.reset();
       queryClient.invalidateQueries({ queryKey: ['member-profiles'] });
     },
+    onError: () => toastError('Could not add the skill.'),
   });
 
+  // Skill removal keeps userId+skillId in the QUERY string per swagger
+  // (DELETE /app/member-profile/skill?userId=&skillId=).
   const removeSkillMutation = useMutation({
     mutationFn: ({ userId, skillId }: { userId: string; skillId: string }) =>
       api.delete('/app/member-profile/skill', {
@@ -106,6 +162,7 @@ export function MemberProfilesTab() {
       }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ['member-profiles'] }),
+    onError: () => toastError('Could not remove the skill.'),
   });
 
   const activeProfile = skillsFor
@@ -176,7 +233,7 @@ export function MemberProfilesTab() {
                       <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         Skills
                       </span>
-                      {canEdit && (
+                      {canManageSkills && (
                         <button
                           onClick={() => {
                             skillForm.reset();
@@ -203,6 +260,8 @@ export function MemberProfilesTab() {
                       </div>
                     )}
                   </div>
+
+                  <WorkloadBar userId={profile.userId} />
                 </CardContent>
               </Card>
             );
@@ -225,13 +284,24 @@ export function MemberProfilesTab() {
         >
           <div>
             <label className="mb-1.5 block text-sm font-medium text-foreground">
-              User ID
+              User
             </label>
-            <Input
-              invalid={!!profileForm.formState.errors.userId}
-              placeholder="User GUID"
+            <input
+              type="hidden"
               {...profileForm.register('userId', { required: true })}
             />
+            <UserPicker
+              value={profileForm.watch('userId') || null}
+              onChange={(id) =>
+                profileForm.setValue('userId', id ?? '', {
+                  shouldValidate: true,
+                })
+              }
+              placeholder="Select a user…"
+            />
+            {profileForm.formState.errors.userId && (
+              <p className="mt-1 text-xs text-danger">Select a user.</p>
+            )}
           </div>
           <div>
             <label className="mb-1.5 block text-sm font-medium text-foreground">

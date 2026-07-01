@@ -27,7 +27,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Access.PermissionAuditLog", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Action")
@@ -114,7 +113,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Access.ResourceMember", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -204,7 +202,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Agile.Board", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -283,7 +280,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Agile.BoardColumn", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("BoardId")
@@ -315,7 +311,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Agile.Goal", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -399,7 +394,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Agile.Milestone", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -483,7 +477,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Agile.Objective", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("GoalId")
@@ -507,7 +500,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Agile.Release", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -600,7 +592,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Agile.Roadmap", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -674,7 +665,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Agile.RoadmapItem", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("EndDate")
@@ -711,7 +701,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Agile.Sprint", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal?>("CommittedPoints")
@@ -808,7 +797,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Collaboration.ActivityLog", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Action")
@@ -903,7 +891,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Collaboration.Attachment", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -1007,7 +994,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Collaboration.Checklist", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -1080,7 +1066,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Collaboration.ChecklistItem", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("ChecklistId")
@@ -1107,7 +1092,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Collaboration.Comment", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -1209,7 +1193,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Collaboration.Label", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Color")
@@ -1293,7 +1276,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Collaboration.TimeLog", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -1382,7 +1364,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Collaboration.Watcher", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -1484,7 +1465,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Collaboration.WorkItemLink", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -1567,7 +1547,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Engagement.Notification", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -1654,7 +1633,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Engagement.SavedFilter", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -1744,7 +1722,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Engagement.Standup", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Blockers")
@@ -1837,7 +1814,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Hierarchy.Company", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("CompletedDate")
@@ -1931,7 +1907,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Hierarchy.Module", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("CompletedDate")
@@ -2029,7 +2004,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Hierarchy.Process", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("CompletedDate")
@@ -2122,7 +2096,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Hierarchy.Project", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Color")
@@ -2229,8 +2202,11 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Hierarchy.WorkItem", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AcceptanceCriteria")
+                        .HasMaxLength(20000)
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid?>("AssigneeId")
                         .HasColumnType("uniqueidentifier");
@@ -2376,7 +2352,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Hierarchy.Workspace", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Color")
@@ -2473,7 +2448,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Organization.Department", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -2547,7 +2521,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Organization.Invitation", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -2650,7 +2623,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Organization.MemberProfile", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<byte>("Availability")
@@ -2738,7 +2710,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Organization.MemberSkill", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Level")
@@ -2765,7 +2736,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Organization.ProjectMembership", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -2851,7 +2821,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Organization.Team", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -2925,7 +2894,6 @@ namespace DevTracker.Migrations
             modelBuilder.Entity("DevTracker.Organization.TeamMember", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("RoleInTeam")

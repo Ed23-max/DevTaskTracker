@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
 import {
@@ -17,8 +17,10 @@ import {
   AlertOctagon,
   CalendarClock,
   CheckCircle2,
+  Download,
   ListChecks,
   ShieldAlert,
+  X,
 } from 'lucide-react';
 import {
   Badge,
@@ -27,12 +29,19 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  Dropdown,
+  DropdownItem,
   EmptyState,
   Spinner,
 } from '@/components/ui';
 import { useApi } from '@/lib/useApi';
+import { useAuth } from '@/features/auth';
+import { UserPicker, toastInfo } from '@/features/common';
+import { SavedFilterBar } from '@/features/savedfilters';
 import { useMemberLookup } from './useMemberLookup';
 import {
+  WORK_ITEM_PRIORITY_LABELS,
+  WORK_ITEM_STATUS_LABELS,
   workItemPriorityLabel,
   workItemStatusLabel,
   type BlockedItemsDto,
@@ -47,8 +56,8 @@ const STATUS_COLORS = [
   '#60a5fa', // To Do
   '#6366f1', // In Progress
   '#a855f7', // In Review
+  '#f59e0b', // Testing
   '#22c55e', // Done
-  '#14b8a6', // Accepted
   '#0ea5e9', // Released
 ];
 
@@ -56,9 +65,57 @@ function colorForStatus(status: number): string {
   return STATUS_COLORS[status] ?? '#94a3b8';
 }
 
+interface ReportFilters {
+  from: string;
+  to: string;
+  status: number | '';
+  priority: number | '';
+  assigneeId: string | null;
+}
+
+const EMPTY_FILTERS: ReportFilters = {
+  from: '',
+  to: '',
+  status: '',
+  priority: '',
+  assigneeId: null,
+};
+
+const REPORTS_ENTITY_TYPE = 'Reports';
+
+function toCsv(headers: string[], rows: (string | number)[][]): string {
+  const escape = (v: string | number) => {
+    const s = String(v ?? '');
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return [headers, ...rows].map((r) => r.map(escape).join(',')).join('\r\n');
+}
+
+function downloadCsv(filename: string, content: string): void {
+  const blob = new Blob(['﻿' + content], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 export function ReportsView({ projectId }: { projectId: string }) {
   const api = useApi();
+  const { hasPermission } = useAuth();
   const { nameFor } = useMemberLookup();
+  const canExport = hasPermission('DevTracker.Engagement.Reports.Export');
+
+  const [filters, setFilters] = useState<ReportFilters>(EMPTY_FILTERS);
+  const hasActiveFilters =
+    filters.from !== '' ||
+    filters.to !== '' ||
+    filters.status !== '' ||
+    filters.priority !== '' ||
+    filters.assigneeId != null;
 
   const progress = useQuery({
     queryKey: ['report', 'progress', projectId],
@@ -98,14 +155,33 @@ export function ReportsView({ projectId }: { projectId: string }) {
   const workloadData = useMemo(
     () =>
       (workload.data?.items ?? [])
+        .filter((item) =>
+          filters.assigneeId ? item.assigneeId === filters.assigneeId : true,
+        )
         .map((item) => ({
           name: item.assigneeId ? nameFor(item.assigneeId) : 'Unassigned',
           open: item.openCount,
           points: item.openStoryPoints,
         }))
         .sort((a, b) => b.open - a.open),
-    [workload.data, nameFor],
+    [workload.data, nameFor, filters.assigneeId],
   );
+
+  const allOverdue = overdue.data ?? [];
+
+  const overdueItems = useMemo(() => {
+    const fromTs = filters.from ? new Date(filters.from).getTime() : null;
+    const toTs = filters.to ? new Date(filters.to).getTime() + 86_400_000 : null;
+    return allOverdue.filter((item) => {
+      if (filters.status !== '' && item.status !== filters.status) return false;
+      if (filters.priority !== '' && item.priority !== filters.priority) return false;
+      if (filters.assigneeId && item.assigneeId !== filters.assigneeId) return false;
+      const due = item.dueDate ? new Date(item.dueDate).getTime() : NaN;
+      if (fromTs != null && !(due >= fromTs)) return false;
+      if (toTs != null && !(due < toTs)) return false;
+      return true;
+    });
+  }, [allOverdue, filters]);
 
   const isLoading =
     progress.isLoading ||
@@ -120,6 +196,36 @@ export function ReportsView({ projectId }: { projectId: string }) {
     overdue.isError ||
     blocked.isError ||
     statusBreakdown.isError;
+
+  const exportOverdue = () => {
+    const rows = overdueItems.map((i) => [
+      i.assigneeId ? nameFor(i.assigneeId) : 'Unassigned',
+      workItemStatusLabel(i.status),
+      workItemPriorityLabel(i.priority),
+      formatDate(i.dueDate),
+      i.daysOverdue,
+    ]);
+    if (rows.length === 0) {
+      toastInfo('Nothing to export', 'No overdue items match the current filters.');
+      return;
+    }
+    downloadCsv(
+      `overdue-${projectId}-${format(new Date(), 'yyyyMMdd')}.csv`,
+      toCsv(['Assignee', 'Status', 'Priority', 'Due date', 'Days late'], rows),
+    );
+  };
+
+  const exportWorkload = () => {
+    const rows = workloadData.map((w) => [w.name, w.open, w.points]);
+    if (rows.length === 0) {
+      toastInfo('Nothing to export', 'No workload data for the current filters.');
+      return;
+    }
+    downloadCsv(
+      `workload-${projectId}-${format(new Date(), 'yyyyMMdd')}.csv`,
+      toCsv(['Assignee', 'Open items', 'Story points'], rows),
+    );
+  };
 
   if (isLoading) {
     return (
@@ -152,10 +258,125 @@ export function ReportsView({ projectId }: { projectId: string }) {
     );
   }
 
-  const overdueItems = overdue.data ?? [];
-
   return (
     <div className="space-y-6">
+      {/* Filter + saved-view toolbar */}
+      <Card>
+        <CardContent className="flex flex-col gap-3 p-4 lg:flex-row lg:flex-wrap lg:items-end">
+          <FilterField label="From">
+            <input
+              type="date"
+              value={filters.from}
+              max={filters.to || undefined}
+              onChange={(e) => setFilters((f) => ({ ...f, from: e.target.value }))}
+              className={inputClass}
+            />
+          </FilterField>
+          <FilterField label="To">
+            <input
+              type="date"
+              value={filters.to}
+              min={filters.from || undefined}
+              onChange={(e) => setFilters((f) => ({ ...f, to: e.target.value }))}
+              className={inputClass}
+            />
+          </FilterField>
+          <FilterField label="Status">
+            <select
+              value={filters.status}
+              onChange={(e) =>
+                setFilters((f) => ({
+                  ...f,
+                  status: e.target.value === '' ? '' : Number(e.target.value),
+                }))
+              }
+              className={inputClass}
+            >
+              <option value="">All</option>
+              {Object.entries(WORK_ITEM_STATUS_LABELS).map(([v, label]) => (
+                <option key={v} value={v}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </FilterField>
+          <FilterField label="Priority">
+            <select
+              value={filters.priority}
+              onChange={(e) =>
+                setFilters((f) => ({
+                  ...f,
+                  priority: e.target.value === '' ? '' : Number(e.target.value),
+                }))
+              }
+              className={inputClass}
+            >
+              <option value="">All</option>
+              {Object.entries(WORK_ITEM_PRIORITY_LABELS).map(([v, label]) => (
+                <option key={v} value={v}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </FilterField>
+          <FilterField label="Assignee" className="min-w-[12rem]">
+            <UserPicker
+              value={filters.assigneeId}
+              onChange={(id) => setFilters((f) => ({ ...f, assigneeId: id }))}
+              placeholder="Anyone"
+            />
+          </FilterField>
+
+          <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+            {hasActiveFilters && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setFilters(EMPTY_FILTERS)}
+              >
+                <X className="h-4 w-4" /> Clear
+              </Button>
+            )}
+            <SavedFilterBar
+              entityType={REPORTS_ENTITY_TYPE}
+              current={filters}
+              onApply={(saved) => setFilters({ ...EMPTY_FILTERS, ...saved })}
+            />
+            {canExport && (
+              <Dropdown
+                align="end"
+                trigger={({ toggle }) => (
+                  <Button variant="outline" size="sm" onClick={toggle}>
+                    <Download className="h-4 w-4" /> Export
+                  </Button>
+                )}
+              >
+                {({ close }) => (
+                  <>
+                    <DropdownItem
+                      onClick={() => {
+                        close();
+                        exportOverdue();
+                      }}
+                    >
+                      Overdue items (CSV)
+                    </DropdownItem>
+                    <DropdownItem
+                      onClick={() => {
+                        close();
+                        exportWorkload();
+                      }}
+                    >
+                      Workload (CSV)
+                    </DropdownItem>
+                  </>
+                )}
+              </Dropdown>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* KPI cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi
@@ -176,7 +397,7 @@ export function ReportsView({ projectId }: { projectId: string }) {
           icon={CalendarClock}
           tone="warning"
           label="Overdue"
-          value={String(overdueItems.length)}
+          value={String(allOverdue.length)}
           hint="Past due date"
         />
         <Kpi
@@ -184,7 +405,7 @@ export function ReportsView({ projectId }: { projectId: string }) {
           tone="danger"
           label="Blocked"
           value={String(blocked.data?.blockedCount ?? 0)}
-          hint="Flagged as blocked"
+          hint="Blocked by another item"
         />
       </div>
 
@@ -297,15 +518,20 @@ export function ReportsView({ projectId }: { projectId: string }) {
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Overdue items</CardTitle>
           <Badge variant={overdueItems.length ? 'warning' : 'default'}>
-            {overdueItems.length} overdue
+            {overdueItems.length}
+            {hasActiveFilters ? ` of ${allOverdue.length}` : ''} overdue
           </Badge>
         </CardHeader>
         <CardContent>
           {overdueItems.length === 0 ? (
             <EmptyState
               icon={AlertOctagon}
-              title="Nothing overdue"
-              description="Every item with a due date is on track. Nice work."
+              title={hasActiveFilters ? 'No matches' : 'Nothing overdue'}
+              description={
+                hasActiveFilters
+                  ? 'No overdue items match the current filters.'
+                  : 'Every item with a due date is on track. Nice work.'
+              }
               className="border-0 bg-transparent py-10"
             />
           ) : (
@@ -355,6 +581,9 @@ export function ReportsView({ projectId }: { projectId: string }) {
 
 const axisColor = 'rgb(var(--color-muted-foreground))';
 
+const inputClass =
+  'h-9 w-full rounded-md border border-border bg-input px-2.5 text-sm text-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:border-primary';
+
 const tooltipStyle = {
   background: 'rgb(var(--color-surface))',
   border: '1px solid rgb(var(--color-border))',
@@ -362,6 +591,25 @@ const tooltipStyle = {
   color: 'rgb(var(--color-foreground))',
   fontSize: 12,
 };
+
+function FilterField({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={className}>
+      <label className="mb-1 block text-xs font-medium text-muted-foreground">
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
 
 function formatDate(value: string): string {
   try {

@@ -65,6 +65,9 @@ public class WorkItem : DevTrackerAggregateRoot
     /// <summary>Optional external code (e.g. imported issue key).</summary>
     public virtual string? ExternalCode { get; protected set; }
 
+    /// <summary>Optional acceptance criteria / definition-of-done for this work item.</summary>
+    public virtual string? AcceptanceCriteria { get; set; }
+
     protected WorkItem()
     {
     }

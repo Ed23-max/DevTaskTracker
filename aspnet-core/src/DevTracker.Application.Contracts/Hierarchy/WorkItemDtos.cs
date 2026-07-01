@@ -29,6 +29,7 @@ public class WorkItemDto : FullAuditedEntityDto<Guid>
     public Guid? MilestoneId { get; set; }
     public int Order { get; set; }
     public string? ExternalCode { get; set; }
+    public string? AcceptanceCriteria { get; set; }
 }
 
 public class CreateUpdateWorkItemDto
@@ -83,6 +84,9 @@ public class CreateUpdateWorkItemDto
 
     [StringLength(DevTrackerFieldLengths.CodeMax)]
     public string? ExternalCode { get; set; }
+
+    [StringLength(DevTrackerFieldLengths.DescriptionMax)]
+    public string? AcceptanceCriteria { get; set; }
 }
 
 public class GetWorkItemListInput : PagedAndSortedResultRequestDto

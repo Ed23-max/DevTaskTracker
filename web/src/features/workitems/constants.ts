@@ -120,27 +120,53 @@ export const SEVERITY_OPTIONS: WorkItemSeverity[] = [
 ];
 
 export const LINK_TYPE_LABELS: Record<WorkItemLinkType, string> = {
-  [WorkItemLinkType.RelatesTo]: 'Relates to',
+  [WorkItemLinkType.RelatedTo]: 'Related to',
   [WorkItemLinkType.Blocks]: 'Blocks',
   [WorkItemLinkType.BlockedBy]: 'Blocked by',
+  [WorkItemLinkType.DependsOn]: 'Depends on',
+  [WorkItemLinkType.DependencyOf]: 'Dependency of',
   [WorkItemLinkType.Duplicates]: 'Duplicates',
   [WorkItemLinkType.DuplicatedBy]: 'Duplicated by',
-  [WorkItemLinkType.ClonedFrom]: 'Cloned from',
-  [WorkItemLinkType.ClonedTo]: 'Cloned to',
   [WorkItemLinkType.ParentOf]: 'Parent of',
   [WorkItemLinkType.ChildOf]: 'Child of',
 };
 
 export const LINK_TYPE_OPTIONS: WorkItemLinkType[] = [
-  WorkItemLinkType.RelatesTo,
+  WorkItemLinkType.RelatedTo,
   WorkItemLinkType.Blocks,
   WorkItemLinkType.BlockedBy,
+  WorkItemLinkType.DependsOn,
+  WorkItemLinkType.DependencyOf,
   WorkItemLinkType.Duplicates,
   WorkItemLinkType.DuplicatedBy,
-  WorkItemLinkType.ClonedFrom,
-  WorkItemLinkType.ClonedTo,
   WorkItemLinkType.ParentOf,
   WorkItemLinkType.ChildOf,
+];
+
+/** Tailwind text colour used to accent each link-type group. */
+export const LINK_TYPE_COLORS: Record<WorkItemLinkType, string> = {
+  [WorkItemLinkType.RelatedTo]: 'text-muted-foreground',
+  [WorkItemLinkType.Blocks]: 'text-danger',
+  [WorkItemLinkType.BlockedBy]: 'text-warning',
+  [WorkItemLinkType.DependsOn]: 'text-warning',
+  [WorkItemLinkType.DependencyOf]: 'text-primary',
+  [WorkItemLinkType.Duplicates]: 'text-muted-foreground',
+  [WorkItemLinkType.DuplicatedBy]: 'text-muted-foreground',
+  [WorkItemLinkType.ParentOf]: 'text-primary',
+  [WorkItemLinkType.ChildOf]: 'text-primary',
+};
+
+/** Order in which link groups are rendered in the relationships view. */
+export const LINK_TYPE_GROUP_ORDER: WorkItemLinkType[] = [
+  WorkItemLinkType.Blocks,
+  WorkItemLinkType.BlockedBy,
+  WorkItemLinkType.DependsOn,
+  WorkItemLinkType.DependencyOf,
+  WorkItemLinkType.ParentOf,
+  WorkItemLinkType.ChildOf,
+  WorkItemLinkType.Duplicates,
+  WorkItemLinkType.DuplicatedBy,
+  WorkItemLinkType.RelatedTo,
 ];
 
 /** Convert minutes into a compact "1h 30m" label. */

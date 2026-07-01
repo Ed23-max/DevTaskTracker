@@ -1,8 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApi } from '@/lib/useApi';
 import type {
+  BoardDto,
   BurndownPointDto,
+  GoalDto,
+  MilestoneDto,
   PagedResult,
+  ReleaseDto,
   RoadmapDto,
   SprintDto,
   VelocityPointDto,
@@ -19,6 +23,10 @@ export const agileKeys = {
   burndown: (sprintId: string) => ['agile', 'burndown', sprintId] as const,
   velocity: (projectId: string) => ['agile', 'velocity', projectId] as const,
   roadmaps: (projectId: string) => ['agile', 'roadmaps', projectId] as const,
+  boards: (projectId: string) => ['agile', 'boards', projectId] as const,
+  milestones: (projectId: string) => ['agile', 'milestones', projectId] as const,
+  releases: (projectId: string) => ['agile', 'releases', projectId] as const,
+  goals: (projectId: string) => ['agile', 'goals', projectId] as const,
 };
 
 export interface WorkItemQueryParams {
@@ -95,6 +103,58 @@ export function useRoadmaps(projectId: string | null) {
     queryFn: () =>
       api.get<PagedResult<RoadmapDto>>('/app/roadmap', {
         params: { ProjectId: projectId, MaxResultCount: 100 },
+      }),
+  });
+}
+
+export function useBoards(projectId: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: agileKeys.boards(projectId ?? ''),
+    enabled: !!projectId,
+    queryFn: () =>
+      api.get<PagedResult<BoardDto>>('/app/board', {
+        params: { ProjectId: projectId, MaxResultCount: 100 },
+      }),
+  });
+}
+
+export function useMilestones(projectId: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: agileKeys.milestones(projectId ?? ''),
+    enabled: !!projectId,
+    queryFn: () =>
+      api.get<PagedResult<MilestoneDto>>('/app/milestone', {
+        params: { ProjectId: projectId, MaxResultCount: 200, Sorting: 'dueDate' },
+      }),
+  });
+}
+
+export function useReleases(projectId: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: agileKeys.releases(projectId ?? ''),
+    enabled: !!projectId,
+    queryFn: () =>
+      api.get<PagedResult<ReleaseDto>>('/app/release', {
+        params: {
+          ProjectId: projectId,
+          MaxResultCount: 200,
+          Sorting: 'releaseDate',
+        },
+      }),
+  });
+}
+
+export function useGoals(projectId: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: agileKeys.goals(projectId ?? ''),
+    enabled: !!projectId,
+    queryFn: () =>
+      api.get<PagedResult<GoalDto>>('/app/goal', {
+        params: { ProjectId: projectId, MaxResultCount: 200 },
       }),
   });
 }

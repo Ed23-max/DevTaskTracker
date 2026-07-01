@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using DevTracker.Collaboration;
 using DevTracker.Engagement.Dashboards;
 using DevTracker.Engagement.Reports;
 using DevTracker.Enums;
@@ -20,10 +21,14 @@ namespace DevTracker.Engagement.Dashboards;
 public class DashboardAppService : DevTrackerAppService, IDashboardAppService
 {
     private readonly IRepository<WorkItem, Guid> _workItemRepository;
+    private readonly IRepository<WorkItemLink, Guid> _workItemLinkRepository;
 
-    public DashboardAppService(IRepository<WorkItem, Guid> workItemRepository)
+    public DashboardAppService(
+        IRepository<WorkItem, Guid> workItemRepository,
+        IRepository<WorkItemLink, Guid> workItemLinkRepository)
     {
         _workItemRepository = workItemRepository;
+        _workItemLinkRepository = workItemLinkRepository;
     }
 
     private static bool IsDone(WorkItemStatus status)
@@ -37,6 +42,7 @@ public class DashboardAppService : DevTrackerAppService, IDashboardAppService
 
         var total = items.Count;
         var done = items.Count(x => IsDone(x.Status));
+        var blocked = await CountBlockedAsync(items);
 
         var statusCounts = Enum.GetValues<WorkItemStatus>()
             .Select(status => new StatusCountDto
@@ -67,10 +73,48 @@ public class DashboardAppService : DevTrackerAppService, IDashboardAppService
             PercentDone = total == 0 ? 0d : Math.Round((double)done / total * 100d, 2),
             OverdueCount = items.Count(x =>
                 x.DueDate.HasValue && x.DueDate.Value < now && !IsDone(x.Status)),
-            BlockedCount = items.Count(x =>
-                x.Status == WorkItemStatus.Review || x.Status == WorkItemStatus.Testing),
+            BlockedCount = blocked,
             StatusCounts = statusCounts,
             Workload = workload
         };
+    }
+
+    /// <summary>
+    /// Counts the distinct, still-open work items that are actually blocked: an item is blocked
+    /// when a <see cref="WorkItemLink"/> marks it as <see cref="WorkItemLinkType.BlockedBy"/>
+    /// (as source) or <see cref="WorkItemLinkType.Blocks"/> (as target). Done/Released excluded.
+    /// </summary>
+    private async Task<int> CountBlockedAsync(List<WorkItem> projectItems)
+    {
+        var openItemIds = projectItems
+            .Where(x => !IsDone(x.Status))
+            .Select(x => x.Id)
+            .ToHashSet();
+
+        if (openItemIds.Count == 0)
+        {
+            return 0;
+        }
+
+        var linkQuery = await _workItemLinkRepository.GetQueryableAsync();
+        var links = await AsyncExecuter.ToListAsync(
+            linkQuery.Where(l =>
+                (l.Type == WorkItemLinkType.BlockedBy && openItemIds.Contains(l.SourceWorkItemId)) ||
+                (l.Type == WorkItemLinkType.Blocks && openItemIds.Contains(l.TargetWorkItemId))));
+
+        var blockedItemIds = new HashSet<Guid>();
+        foreach (var link in links)
+        {
+            if (link.Type == WorkItemLinkType.BlockedBy && openItemIds.Contains(link.SourceWorkItemId))
+            {
+                blockedItemIds.Add(link.SourceWorkItemId);
+            }
+            else if (link.Type == WorkItemLinkType.Blocks && openItemIds.Contains(link.TargetWorkItemId))
+            {
+                blockedItemIds.Add(link.TargetWorkItemId);
+            }
+        }
+
+        return blockedItemIds.Count;
     }
 }

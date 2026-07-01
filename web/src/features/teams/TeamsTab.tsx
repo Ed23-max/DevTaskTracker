@@ -13,6 +13,7 @@ import {
 } from '@/components/ui';
 import { useApi } from '@/lib/useApi';
 import { useAuth } from '@/features/auth';
+import { UserPicker, toastError } from '@/features/common';
 import { AsyncSection } from './AsyncSection';
 import type {
   AddTeamMemberDto,
@@ -38,7 +39,9 @@ export function TeamsTab() {
   const queryClient = useQueryClient();
   const { hasPermission } = useAuth();
   const canCreate = hasPermission('DevTracker.Organization.Teams.Create');
-  const canManageMembers = hasPermission('DevTracker.Organization.Teams.Update');
+  const canManageMembers = hasPermission(
+    'DevTracker.Organization.Teams.ManageMembers',
+  );
   const [createOpen, setCreateOpen] = useState(false);
   const [memberTeam, setMemberTeam] = useState<TeamDto | null>(null);
 
@@ -98,12 +101,16 @@ export function TeamsTab() {
       memberForm.reset();
       queryClient.invalidateQueries({ queryKey: ['teams'] });
     },
+    onError: () => toastError('Could not add the member.'),
   });
 
+  // Remove-member keeps userId as a PATH segment per swagger
+  // (DELETE /app/team/{id}/member/{userId}).
   const removeMemberMutation = useMutation({
     mutationFn: ({ teamId, userId }: { teamId: string; userId: string }) =>
       api.delete(`/app/team/${teamId}/member/${userId}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['teams'] }),
+    onError: () => toastError('Could not remove the member.'),
   });
 
   // Keep the open member modal's team object in sync with refetched data.
@@ -322,13 +329,26 @@ export function TeamsTab() {
             >
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-foreground">
-                  User ID
+                  User
                 </label>
-                <Input
-                  invalid={!!memberForm.formState.errors.userId}
-                  placeholder="User GUID"
+                <input
+                  type="hidden"
                   {...memberForm.register('userId', { required: true })}
                 />
+                <UserPicker
+                  value={memberForm.watch('userId') || null}
+                  onChange={(id) =>
+                    memberForm.setValue('userId', id ?? '', {
+                      shouldValidate: true,
+                    })
+                  }
+                  placeholder="Select a user…"
+                />
+                {memberForm.formState.errors.userId && (
+                  <p className="mt-1 text-xs text-danger">
+                    Select a user to add.
+                  </p>
+                )}
               </div>
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-foreground">

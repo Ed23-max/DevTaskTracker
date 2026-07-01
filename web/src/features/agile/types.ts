@@ -37,6 +37,31 @@ export enum SprintStatus {
   Completed = 2,
 }
 
+export enum BoardType {
+  Kanban = 0,
+  Scrum = 1,
+}
+
+export enum MilestoneStatus {
+  Open = 0,
+  Reached = 1,
+  Missed = 2,
+}
+
+export enum ReleaseStatus {
+  Planned = 0,
+  InProgress = 1,
+  Released = 2,
+  Cancelled = 3,
+}
+
+export enum GoalStatus {
+  OnTrack = 0,
+  AtRisk = 1,
+  OffTrack = 2,
+  Achieved = 3,
+}
+
 /** ABP paged result envelope. */
 export interface PagedResult<T> {
   items: T[];
@@ -182,4 +207,122 @@ export interface CreateUpdateRoadmapDto {
   description?: string | null;
   ownerId?: string | null;
   items?: CreateUpdateRoadmapItemDto[] | null;
+}
+
+// ---- Boards ----------------------------------------------------------------
+
+export interface BoardColumnDto {
+  id: string;
+  boardId: string;
+  name: string | null;
+  mappedStatus: WorkItemStatus;
+  order: number;
+  wipLimit: number;
+}
+
+export interface BoardDto {
+  id: string;
+  projectId: string;
+  title: string | null;
+  description: string | null;
+  ownerId: string | null;
+  type: BoardType;
+  columns: BoardColumnDto[] | null;
+}
+
+export interface CreateUpdateBoardColumnDto {
+  name: string;
+  mappedStatus: WorkItemStatus;
+  order: number;
+  wipLimit: number;
+}
+
+export interface CreateUpdateBoardDto {
+  projectId: string;
+  title: string;
+  description?: string | null;
+  ownerId?: string | null;
+  type: BoardType;
+  columns: CreateUpdateBoardColumnDto[];
+}
+
+// ---- Milestones ------------------------------------------------------------
+
+export interface MilestoneDto {
+  id: string;
+  projectId: string;
+  title: string | null;
+  description: string | null;
+  ownerId: string | null;
+  dueDate: string | null;
+  status: MilestoneStatus;
+}
+
+export interface CreateUpdateMilestoneDto {
+  projectId: string;
+  title: string;
+  description?: string | null;
+  ownerId?: string | null;
+  dueDate?: string | null;
+  status: MilestoneStatus;
+}
+
+// ---- Releases --------------------------------------------------------------
+
+export interface ReleaseDto {
+  id: string;
+  projectId: string;
+  title: string | null;
+  description: string | null;
+  ownerId: string | null;
+  version: string | null;
+  status: ReleaseStatus;
+  releaseDate: string | null;
+  notes: string | null;
+}
+
+export interface CreateUpdateReleaseDto {
+  projectId: string;
+  title: string;
+  description?: string | null;
+  ownerId?: string | null;
+  version: string;
+  status: ReleaseStatus;
+  releaseDate?: string | null;
+  notes?: string | null;
+}
+
+// ---- Goals -----------------------------------------------------------------
+
+export interface ObjectiveDto {
+  id: string;
+  goalId: string;
+  title: string | null;
+  progressPercent: number;
+}
+
+export interface GoalDto {
+  id: string;
+  projectId: string;
+  title: string | null;
+  description: string | null;
+  ownerId: string | null;
+  status: GoalStatus;
+  targetDate: string | null;
+  objectives: ObjectiveDto[] | null;
+}
+
+export interface CreateUpdateObjectiveDto {
+  title: string;
+  progressPercent: number;
+}
+
+export interface CreateUpdateGoalDto {
+  projectId: string;
+  title: string;
+  description?: string | null;
+  ownerId?: string | null;
+  status: GoalStatus;
+  targetDate?: string | null;
+  objectives?: CreateUpdateObjectiveDto[] | null;
 }

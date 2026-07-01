@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Building2, Mail, UserCircle, Users } from 'lucide-react';
+import { Building2, FolderKanban, Mail, UserCircle, Users } from 'lucide-react';
 import { Tabs, type TabDef } from './Tabs';
 import { TeamsTab } from './TeamsTab';
 import { DepartmentsTab } from './DepartmentsTab';
 import { MemberProfilesTab } from './MemberProfilesTab';
+import { MembershipsTab } from './MembershipsTab';
 import { InvitationsTab } from './InvitationsTab';
 
 const tabs: TabDef[] = [
@@ -18,6 +19,11 @@ const tabs: TabDef[] = [
     label: 'Member profiles',
     icon: <UserCircle className="h-4 w-4" />,
   },
+  {
+    id: 'memberships',
+    label: 'Memberships',
+    icon: <FolderKanban className="h-4 w-4" />,
+  },
   { id: 'invitations', label: 'Invitations', icon: <Mail className="h-4 w-4" /> },
 ];
 
@@ -30,6 +36,7 @@ export function TeamsView() {
       {active === 'teams' && <TeamsTab />}
       {active === 'departments' && <DepartmentsTab />}
       {active === 'profiles' && <MemberProfilesTab />}
+      {active === 'memberships' && <MembershipsTab />}
       {active === 'invitations' && <InvitationsTab />}
     </div>
   );

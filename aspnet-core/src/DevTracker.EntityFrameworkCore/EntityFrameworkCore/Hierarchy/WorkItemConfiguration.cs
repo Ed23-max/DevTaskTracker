@@ -12,6 +12,7 @@ public class WorkItemConfiguration : IEntityTypeConfiguration<WorkItem>
 
         b.Property(x => x.Title).IsRequired().HasMaxLength(DevTrackerFieldLengths.TitleMax);
         b.Property(x => x.Description).HasMaxLength(DevTrackerFieldLengths.DescriptionMax);
+        b.Property(x => x.AcceptanceCriteria).HasMaxLength(DevTrackerFieldLengths.DescriptionMax);
         b.Property(x => x.ExternalCode).HasMaxLength(DevTrackerFieldLengths.CodeMax);
         b.Property(x => x.StoryPoints).HasColumnType("decimal(9,2)");
 

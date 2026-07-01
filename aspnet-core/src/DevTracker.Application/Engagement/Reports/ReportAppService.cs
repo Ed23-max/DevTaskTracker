@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using DevTracker.Collaboration;
 using DevTracker.Engagement.Reports;
 using DevTracker.Enums;
 using DevTracker.Hierarchy;
@@ -19,10 +20,14 @@ namespace DevTracker.Engagement.Reports;
 public class ReportAppService : DevTrackerAppService, IReportAppService
 {
     private readonly IRepository<WorkItem, Guid> _workItemRepository;
+    private readonly IRepository<WorkItemLink, Guid> _workItemLinkRepository;
 
-    public ReportAppService(IRepository<WorkItem, Guid> workItemRepository)
+    public ReportAppService(
+        IRepository<WorkItem, Guid> workItemRepository,
+        IRepository<WorkItemLink, Guid> workItemLinkRepository)
     {
         _workItemRepository = workItemRepository;
+        _workItemLinkRepository = workItemLinkRepository;
     }
 
     /// <summary>Statuses that count as completed work.</summary>
@@ -101,14 +106,53 @@ public class ReportAppService : DevTrackerAppService, IReportAppService
     {
         var items = await GetProjectItemsAsync(projectId);
 
-        var blocked = items.Count(x =>
-            x.Status == WorkItemStatus.Review || x.Status == WorkItemStatus.Testing);
+        var blocked = await CountBlockedAsync(items);
 
         return new BlockedItemsDto
         {
             ProjectId = projectId,
             BlockedCount = blocked
         };
+    }
+
+    /// <summary>
+    /// Counts the distinct, still-open work items of the project that are actually blocked: an
+    /// item is blocked when there exists a <see cref="WorkItemLink"/> marking it as
+    /// <see cref="WorkItemLinkType.BlockedBy"/> (as the source) or <see cref="WorkItemLinkType.Blocks"/>
+    /// (as the target). Done/Released items are excluded.
+    /// </summary>
+    private async Task<int> CountBlockedAsync(List<WorkItem> projectItems)
+    {
+        var openItemIds = projectItems
+            .Where(x => !IsDone(x.Status))
+            .Select(x => x.Id)
+            .ToHashSet();
+
+        if (openItemIds.Count == 0)
+        {
+            return 0;
+        }
+
+        var linkQuery = await _workItemLinkRepository.GetQueryableAsync();
+        var links = await AsyncExecuter.ToListAsync(
+            linkQuery.Where(l =>
+                (l.Type == WorkItemLinkType.BlockedBy && openItemIds.Contains(l.SourceWorkItemId)) ||
+                (l.Type == WorkItemLinkType.Blocks && openItemIds.Contains(l.TargetWorkItemId))));
+
+        var blockedItemIds = new HashSet<Guid>();
+        foreach (var link in links)
+        {
+            if (link.Type == WorkItemLinkType.BlockedBy && openItemIds.Contains(link.SourceWorkItemId))
+            {
+                blockedItemIds.Add(link.SourceWorkItemId);
+            }
+            else if (link.Type == WorkItemLinkType.Blocks && openItemIds.Contains(link.TargetWorkItemId))
+            {
+                blockedItemIds.Add(link.TargetWorkItemId);
+            }
+        }
+
+        return blockedItemIds.Count;
     }
 
     public async Task<StatusBreakdownDto> GetStatusBreakdownAsync(Guid projectId)

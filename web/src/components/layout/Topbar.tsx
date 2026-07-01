@@ -1,6 +1,5 @@
 import { useNavigate } from 'react-router-dom';
 import {
-  Bell,
   Menu,
   Moon,
   Search,
@@ -19,6 +18,7 @@ import {
 } from '@/components/ui';
 import { useTheme } from '@/providers/theme-context';
 import { useAuth } from '@/features/auth/auth-context';
+import { NotificationBell } from '@/features/notifications';
 
 interface TopbarProps {
   onOpenMobileNav: () => void;
@@ -61,13 +61,7 @@ export function Topbar({ onOpenMobileNav, onOpenCommandPalette }: TopbarProps) {
           <CommandIcon className="h-5 w-5" />
         </button>
 
-        <button
-          className="relative rounded-md p-2 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
-          aria-label="Notifications"
-        >
-          <Bell className="h-5 w-5" />
-          <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary ring-2 ring-surface" />
-        </button>
+        <NotificationBell />
 
         <button
           onClick={toggleTheme}
@@ -109,7 +103,7 @@ export function Topbar({ onOpenMobileNav, onOpenCommandPalette }: TopbarProps) {
               <DropdownItem
                 onClick={() => {
                   close();
-                  navigate('/settings');
+                  navigate('/profile');
                 }}
               >
                 <UserIcon className="h-4 w-4" /> Profile

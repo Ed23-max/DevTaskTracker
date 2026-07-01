@@ -5,16 +5,20 @@ import {
 } from '@tanstack/react-query';
 import { useApi } from '@/lib/useApi';
 import type {
+  ActivityLogDto,
   CompanyDto,
   ContainerStatus,
+  CreateUpdateCompanyDto,
   CreateUpdateModuleDto,
   CreateUpdateProcessDto,
   CreateUpdateProjectDto,
   CreateUpdateWorkspaceDto,
+  GrantResourceRoleInput,
   ModuleDto,
   PagedResult,
   ProcessDto,
   ProjectDto,
+  ResourceMemberDto,
   WorkspaceDto,
 } from './types';
 
@@ -55,6 +59,15 @@ export function useSaveWorkspace() {
   });
 }
 
+export function useWorkspace(id: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['workspace', id],
+    queryFn: () => api.get<WorkspaceDto>(`/app/workspace/${id}`),
+    enabled: !!id,
+  });
+}
+
 export function useDeleteWorkspace() {
   const api = useApi();
   const qc = useQueryClient();
@@ -78,6 +91,44 @@ export function useCompanies(workspaceId?: string) {
           Sorting: 'title',
         },
       }),
+  });
+}
+
+/**
+ * Returns a predicate that reports whether a company title is already taken
+ * within a workspace (case-insensitive), derived from the loaded company list.
+ * Used to guard against duplicate company names before saving.
+ */
+export function useCompanyExists(workspaceId?: string) {
+  const { data } = useCompanies(workspaceId);
+  const items = data?.items ?? [];
+  return (title: string, ignoreId?: string) => {
+    const needle = title.trim().toLowerCase();
+    if (!needle) return false;
+    return items.some(
+      (c) => c.id !== ignoreId && (c.title ?? '').trim().toLowerCase() === needle,
+    );
+  };
+}
+
+export function useSaveCompany() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, dto }: { id?: string; dto: CreateUpdateCompanyDto }) =>
+      id
+        ? api.put<CompanyDto>(`/app/company/${id}`, dto)
+        : api.post<CompanyDto>('/app/company', dto),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['companies'] }),
+  });
+}
+
+export function useDeleteCompany() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/app/company/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['companies'] }),
   });
 }
 
@@ -210,5 +261,104 @@ export function useDeleteModule(projectId: string) {
   return useMutation({
     mutationFn: (id: string) => api.delete(`/app/module/${id}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['modules', projectId] }),
+  });
+}
+
+/**
+ * Set a process's ContainerStatus (Archive/restore) by replaying its full DTO.
+ * PUT requires the whole CreateUpdate payload, so the caller passes the item.
+ */
+export function useSetProcessStatus(projectId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ item, status }: { item: ProcessDto; status: ContainerStatus }) =>
+      api.put<ProcessDto>(`/app/process/${item.id}`, {
+        projectId,
+        title: item.title ?? '',
+        description: item.description,
+        ownerId: item.ownerId,
+        status,
+        order: item.order,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['processes', projectId] }),
+  });
+}
+
+export function useSetModuleStatus(projectId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ item, status }: { item: ModuleDto; status: ContainerStatus }) =>
+      api.put<ModuleDto>(`/app/module/${item.id}`, {
+        projectId,
+        processId: item.processId,
+        title: item.title ?? '',
+        description: item.description,
+        ownerId: item.ownerId,
+        status,
+        order: item.order,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['modules', projectId] }),
+  });
+}
+
+// --- Resource authorization (workspace/project members) ----------------------
+
+export function useResourceMembers(resourceId: string | undefined, resourceType: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['resource-members', resourceType, resourceId],
+    queryFn: () =>
+      api.get<ResourceMemberDto[]>(
+        `/app/resource-authorization/for-resource/${resourceId}`,
+        { params: { resourceType } },
+      ),
+    enabled: !!resourceId,
+  });
+}
+
+export function useGrantResourceRole() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: GrantResourceRoleInput) =>
+      api.post('/app/resource-authorization/grant', input),
+    onSuccess: (_d, input) =>
+      qc.invalidateQueries({
+        queryKey: ['resource-members', input.resourceType, input.resourceId],
+      }),
+  });
+}
+
+export function useRevokeResourceRole() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: GrantResourceRoleInput) =>
+      api.post('/app/resource-authorization/revoke', input),
+    onSuccess: (_d, input) =>
+      qc.invalidateQueries({
+        queryKey: ['resource-members', input.resourceType, input.resourceId],
+      }),
+  });
+}
+
+// --- Activity log ------------------------------------------------------------
+
+export function useActivityLog(entityType: string, entityId: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['activity-log', entityType, entityId],
+    queryFn: () =>
+      api.get<PagedResult<ActivityLogDto>>('/app/activity-log', {
+        params: {
+          EntityType: entityType,
+          EntityId: entityId,
+          MaxResultCount: MAX,
+          Sorting: 'timestamp desc',
+        },
+      }),
+    enabled: !!entityId,
   });
 }

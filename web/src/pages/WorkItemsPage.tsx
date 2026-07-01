@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { ListTodo, Search } from 'lucide-react';
+import { ListTodo, Plus, Search } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button, EmptyState, Input, Spinner } from '@/components/ui';
 import { Select } from '@/features/hierarchy/form-controls';
 import { useProjects } from '@/features/hierarchy/hooks';
+import { useAuth } from '@/features/auth/auth-context';
 import { useWorkItems } from '@/features/workitems/hooks';
 import { WorkItemsTable } from '@/features/workitems/WorkItemsTable';
 import { WorkItemDrawer } from '@/features/workitems/WorkItemDrawer';
+import { WorkItemCreateModal } from '@/features/workitems/WorkItemCreateModal';
 import {
   PRIORITY_LABELS,
   PRIORITY_OPTIONS,
@@ -32,6 +34,10 @@ export function WorkItemsPage() {
   const [type, setType] = useState('');
   const [priority, setPriority] = useState('');
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+
+  const { hasPermission } = useAuth();
+  const canCreate = hasPermission('DevTracker.Hierarchy.WorkItems.Create');
 
   const projects = useProjects();
   const { data, isLoading, isError, refetch, isFetching } = useWorkItems({
@@ -49,6 +55,13 @@ export function WorkItemsPage() {
       <PageHeader
         title="Work Items"
         description="Search and triage tasks, bugs, and features across your projects."
+        actions={
+          canCreate && (
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" /> New work item
+            </Button>
+          )
+        }
       />
 
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
@@ -120,6 +133,12 @@ export function WorkItemsPage() {
           <WorkItemsTable items={items} onRowClick={setActiveId} />
         </div>
       )}
+
+      <WorkItemCreateModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        projectId={projectId || undefined}
+      />
 
       <WorkItemDrawer
         workItemId={activeId}

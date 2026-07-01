@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
@@ -33,14 +33,6 @@ function safeDay(value: string): string {
   }
 }
 
-function dayKey(value: string): string {
-  try {
-    return format(parseISO(value), 'yyyy-MM-dd');
-  } catch {
-    return value;
-  }
-}
-
 export function StandupsView({ projectId }: { projectId: string }) {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -48,14 +40,23 @@ export function StandupsView({ projectId }: { projectId: string }) {
   const { nameFor } = useMemberLookup();
   const canSubmit = hasPermission('DevTracker.Engagement.Standups.Submit');
 
+  // Team feed is a single-day view; default to today. The backend filters on the
+  // exact date, so we always send it (H5).
+  const [teamDate, setTeamDate] = useState<string>(() =>
+    format(new Date(), 'yyyy-MM-dd'),
+  );
+
   const mineQuery = useQuery({
     queryKey: ['standups', 'mine', projectId],
     queryFn: () => api.get<StandupDto[]>(`/app/standup/mine/${projectId}`),
   });
 
   const teamQuery = useQuery({
-    queryKey: ['standups', 'team', projectId],
-    queryFn: () => api.get<StandupDto[]>(`/app/standup/team/${projectId}`),
+    queryKey: ['standups', 'team', projectId, teamDate],
+    queryFn: () =>
+      api.get<StandupDto[]>(`/app/standup/team/${projectId}`, {
+        params: { date: teamDate },
+      }),
   });
 
   const {
@@ -84,19 +85,15 @@ export function StandupsView({ projectId }: { projectId: string }) {
     },
   });
 
-  // Group the team feed by day, most recent first.
-  const groupedTeam = useMemo(() => {
-    const entries = teamQuery.data ?? [];
-    const groups = new Map<string, { label: string; items: StandupDto[] }>();
-    for (const entry of entries) {
-      const key = dayKey(entry.date);
-      if (!groups.has(key)) groups.set(key, { label: safeDay(entry.date), items: [] });
-      groups.get(key)!.items.push(entry);
-    }
-    return [...groups.entries()]
-      .sort((a, b) => (a[0] < b[0] ? 1 : -1))
-      .map(([key, value]) => ({ key, ...value }));
-  }, [teamQuery.data]);
+  // Single-day team feed: entries for the selected date, "You" first, then by name.
+  const teamEntries = useMemo(() => {
+    const entries = [...(teamQuery.data ?? [])];
+    return entries.sort((a, b) => {
+      if (a.userId === user?.id) return -1;
+      if (b.userId === user?.id) return 1;
+      return nameFor(a.userId).localeCompare(nameFor(b.userId));
+    });
+  }, [teamQuery.data, user?.id, nameFor]);
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -218,55 +215,62 @@ export function StandupsView({ projectId }: { projectId: string }) {
       {/* Team feed column */}
       <div className="lg:col-span-2">
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle>Team feed</CardTitle>
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              <CalendarDays className="h-4 w-4" />
+              <span className="sr-only">Standup date</span>
+              <input
+                type="date"
+                value={teamDate}
+                max={format(new Date(), 'yyyy-MM-dd')}
+                onChange={(e) => setTeamDate(e.target.value || format(new Date(), 'yyyy-MM-dd'))}
+                className="h-9 rounded-md border border-border bg-input px-2.5 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:border-primary"
+              />
+            </label>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4">
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="gap-1">
+                <CalendarDays className="h-3 w-3" /> {safeDay(teamDate)}
+              </Badge>
+              {!teamQuery.isLoading && !teamQuery.isError && (
+                <span className="text-xs text-muted-foreground">
+                  {teamEntries.length} update{teamEntries.length === 1 ? '' : 's'}
+                </span>
+              )}
+            </div>
             {teamQuery.isLoading ? (
               <Loading />
             ) : teamQuery.isError ? (
               <ErrorNote onRetry={() => teamQuery.refetch()} />
-            ) : groupedTeam.length === 0 ? (
+            ) : teamEntries.length === 0 ? (
               <EmptyState
                 icon={CalendarDays}
                 title="No team updates"
-                description="Once teammates submit standups for this project, they'll show up grouped by day."
+                description="No standups were submitted for this project on the selected day."
                 className="border-0 bg-transparent py-10"
               />
             ) : (
-              groupedTeam.map((group) => (
-                <div key={group.key}>
-                  <div className="mb-3 flex items-center gap-2">
-                    <Badge variant="outline" className="gap-1">
-                      <CalendarDays className="h-3 w-3" /> {group.label}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">
-                      {group.items.length} update
-                      {group.items.length === 1 ? '' : 's'}
-                    </span>
-                  </div>
-                  <div className="space-y-3">
-                    {group.items.map((s) => {
-                      const name =
-                        s.userId === user?.id ? 'You' : nameFor(s.userId);
-                      return (
-                        <div
-                          key={s.id}
-                          className="flex gap-3 rounded-lg border border-border p-4"
-                        >
-                          <Avatar name={name} size="sm" />
-                          <div className="min-w-0 flex-1">
-                            <p className="mb-2 text-sm font-medium text-foreground">
-                              {name}
-                            </p>
-                            <StandupBody standup={s} />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))
+              <div className="space-y-3">
+                {teamEntries.map((s) => {
+                  const name = s.userId === user?.id ? 'You' : nameFor(s.userId);
+                  return (
+                    <div
+                      key={s.id}
+                      className="flex gap-3 rounded-lg border border-border p-4"
+                    >
+                      <Avatar name={name} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <p className="mb-2 text-sm font-medium text-foreground">
+                          {name}
+                        </p>
+                        <StandupBody standup={s} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </CardContent>
         </Card>

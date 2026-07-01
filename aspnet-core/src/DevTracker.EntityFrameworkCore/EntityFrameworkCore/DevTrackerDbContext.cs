@@ -74,6 +74,8 @@ public class DevTrackerDbContext :
     public DbSet<DevTracker.Collaboration.TimeLog> TimeLogs { get; set; } = null!;
     public DbSet<DevTracker.Collaboration.Watcher> Watchers { get; set; } = null!;
     public DbSet<DevTracker.Collaboration.ActivityLog> ActivityLogs { get; set; } = null!;
+    public DbSet<DevTracker.Collaboration.AttachmentContent> AttachmentContents { get; set; } = null!;
+    public DbSet<DevTracker.Collaboration.WorkItemLabel> WorkItemLabels { get; set; } = null!;
 
     // Agile
     public DbSet<DevTracker.Agile.Sprint> Sprints { get; set; } = null!;
