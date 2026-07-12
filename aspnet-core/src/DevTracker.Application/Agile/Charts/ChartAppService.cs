@@ -15,13 +15,16 @@ public class ChartAppService : DevTrackerAppService, IChartAppService
 {
     private readonly IRepository<Sprint, Guid> _sprintRepository;
     private readonly IRepository<DevTracker.Hierarchy.WorkItem, Guid> _workItemRepository;
+    private readonly DevTracker.Hierarchy.ProjectAccessGuard _accessGuard;
 
     public ChartAppService(
         IRepository<Sprint, Guid> sprintRepository,
-        IRepository<DevTracker.Hierarchy.WorkItem, Guid> workItemRepository)
+        IRepository<DevTracker.Hierarchy.WorkItem, Guid> workItemRepository,
+        DevTracker.Hierarchy.ProjectAccessGuard accessGuard)
     {
         _sprintRepository = sprintRepository;
         _workItemRepository = workItemRepository;
+        _accessGuard = accessGuard;
     }
 
     /// <summary>
@@ -41,6 +44,7 @@ public class ChartAppService : DevTrackerAppService, IChartAppService
     public virtual async Task<List<BurndownPointDto>> GetBurndownAsync(Guid sprintId)
     {
         var sprint = await _sprintRepository.GetAsync(sprintId);
+        await _accessGuard.EnsureProjectAsync(sprint.ProjectId);
 
         var result = new List<BurndownPointDto>();
 
@@ -105,6 +109,7 @@ public class ChartAppService : DevTrackerAppService, IChartAppService
 
     public virtual async Task<List<VelocityPointDto>> GetVelocityAsync(Guid projectId)
     {
+        await _accessGuard.EnsureProjectAsync(projectId);
         var sprints = await _sprintRepository.GetListAsync(
             s => s.ProjectId == projectId && s.Status == SprintStatus.Completed);
 

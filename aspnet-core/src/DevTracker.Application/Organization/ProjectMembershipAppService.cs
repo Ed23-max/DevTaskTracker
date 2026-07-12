@@ -1,5 +1,7 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
+using DevTracker.Hierarchy;
 using DevTracker.Organization.ProjectMemberships;
 using DevTracker.Permissions;
 using Microsoft.AspNetCore.Authorization;
@@ -20,9 +22,14 @@ public class ProjectMembershipAppService :
         CreateUpdateProjectMembershipDto>,
     IProjectMembershipAppService
 {
-    public ProjectMembershipAppService(IRepository<ProjectMembership, Guid> repository)
+    private readonly ProjectAccessGuard _accessGuard;
+
+    public ProjectMembershipAppService(
+        IRepository<ProjectMembership, Guid> repository,
+        ProjectAccessGuard accessGuard)
         : base(repository)
     {
+        _accessGuard = accessGuard;
         GetPolicyName = OrganizationPermissions.ProjectMemberships.Default;
         GetListPolicyName = OrganizationPermissions.ProjectMemberships.Default;
         CreatePolicyName = OrganizationPermissions.ProjectMemberships.Create;
@@ -30,8 +37,42 @@ public class ProjectMembershipAppService :
         DeletePolicyName = OrganizationPermissions.ProjectMemberships.Delete;
     }
 
+    // A caller sees only memberships of projects they belong to (ViewAll → all). Without this a
+    // scoped role could enumerate every project's roster via the unfiltered list.
+    protected override async Task<IQueryable<ProjectMembership>> CreateFilteredQueryAsync(
+        PagedAndSortedResultRequestDto input)
+    {
+        var query = await Repository.GetQueryableAsync();
+
+        var allowed = await _accessGuard.AllowedProjectIdsOrAllAsync();
+        if (allowed != null)
+        {
+            var allowedIds = allowed.ToList();
+            query = query.Where(x => allowedIds.Contains(x.ProjectId));
+        }
+
+        return query;
+    }
+
+    protected override async Task<ProjectMembership> GetEntityByIdAsync(Guid id)
+    {
+        var entity = await base.GetEntityByIdAsync(id);
+        await _accessGuard.EnsureProjectAsync(entity.ProjectId);
+        return entity;
+    }
+
+    protected override async Task DeleteByIdAsync(Guid id)
+    {
+        var entity = await Repository.GetAsync(id);
+        await _accessGuard.EnsureProjectAsync(entity.ProjectId);
+        await base.DeleteByIdAsync(id);
+    }
+
     protected override async Task<ProjectMembership> MapToEntityAsync(CreateUpdateProjectMembershipDto createInput)
     {
+        // You may only add members to a project you belong to (ViewAll bypasses). This closes the
+        // self-add-membership escalation: a scoped role can't join an arbitrary project by GUID.
+        await _accessGuard.EnsureProjectAsync(createInput.ProjectId);
         await EnsureUniqueAsync(createInput.ProjectId, createInput.UserId, null);
         return new ProjectMembership(
             GuidGenerator.Create(),
@@ -43,6 +84,7 @@ public class ProjectMembershipAppService :
     protected override async Task MapToEntityAsync(CreateUpdateProjectMembershipDto updateInput, ProjectMembership entity)
     {
         // ProjectId/UserId are the membership identity; only the role is mutable.
+        await _accessGuard.EnsureProjectAsync(updateInput.ProjectId);
         await EnsureUniqueAsync(updateInput.ProjectId, updateInput.UserId, entity.Id);
         entity.SetRole(updateInput.ProjectRole);
     }

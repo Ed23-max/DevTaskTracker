@@ -30,13 +30,16 @@ public class DevTrackerRolePermissionDataSeedContributor : IDataSeedContributor,
 
     private readonly IPermissionDefinitionManager _permissionDefinitionManager;
     private readonly IPermissionDataSeeder _permissionDataSeeder;
+    private readonly IPermissionManager _permissionManager;
 
     public DevTrackerRolePermissionDataSeedContributor(
         IPermissionDefinitionManager permissionDefinitionManager,
-        IPermissionDataSeeder permissionDataSeeder)
+        IPermissionDataSeeder permissionDataSeeder,
+        IPermissionManager permissionManager)
     {
         _permissionDefinitionManager = permissionDefinitionManager;
         _permissionDataSeeder = permissionDataSeeder;
+        _permissionManager = permissionManager;
     }
 
     public async Task SeedAsync(DataSeedContext context)
@@ -90,7 +93,9 @@ public class DevTrackerRolePermissionDataSeedContributor : IDataSeedContributor,
                 .Concat(Under($"{O}.ProjectMemberships"))
                 .Concat(new[] { $"{O}.Teams", $"{O}.Departments", $"{O}.MemberProfiles" }),
 
-            // Manages assigned projects and their delivery.
+            // Manages assigned projects and their delivery. Deliberately does NOT hold
+            // Hierarchy.ViewAll: per roles.md a Project Manager manages *assigned* projects, so their
+            // visibility is scoped by ProjectMembership/ownership like a Developer's — not company-wide.
             [DevTrackerRoles.ProjectManager] = Under($"{H}.Projects")
                 .Concat(Under($"{H}.Processes"))
                 .Concat(Under($"{H}.Modules"))
@@ -98,7 +103,6 @@ public class DevTrackerRolePermissionDataSeedContributor : IDataSeedContributor,
                     "Move", "MoveToPending", "MoveToInDevelopment", "MoveToReadyForTesting", "MoveToInQa",
                     "MoveToQaCertified", "MoveToPoReview", "MoveToReadyForProduction", "MoveToDone",
                     "AgreeEstimate", "SetClientVisible"))
-                .Concat(new[] { $"{H}.ViewAll" })
                 .Concat(HView("Workspaces"))
                 .Concat(Under(AG))
                 .Concat(Under($"{O}.ProjectMemberships"))
@@ -240,5 +244,15 @@ public class DevTrackerRolePermissionDataSeedContributor : IDataSeedContributor,
                 granted,
                 context?.TenantId);
         }
+
+        // The grant seeder only ADDS permissions; it never revokes. Explicitly strip permissions
+        // that must NOT be held even if an earlier seed granted them. ProjectManager previously had
+        // company-wide Hierarchy.ViewAll — revoke it so PMs are scoped to their assigned projects.
+        await RevokeAsync(DevTrackerRoles.ProjectManager, $"{H}.ViewAll");
+    }
+
+    private async Task RevokeAsync(string roleName, string permissionName)
+    {
+        await _permissionManager.SetForRoleAsync(roleName, permissionName, false);
     }
 }

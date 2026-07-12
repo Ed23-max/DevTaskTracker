@@ -4,9 +4,11 @@ using System.Linq;
 using System.Linq.Dynamic.Core;
 using System.Threading.Tasks;
 using DevTracker.Collaboration.Activities;
+using DevTracker.Hierarchy;
 using DevTracker.Permissions;
 using Microsoft.AspNetCore.Authorization;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.Authorization;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Timing;
 
@@ -21,21 +23,39 @@ public class ActivityLogAppService : DevTrackerAppService, IActivityLogAppServic
 {
     private readonly IRepository<ActivityLog, Guid> _repository;
     private readonly IClock _clock;
+    private readonly ProjectAccessGuard _accessGuard;
 
-    public ActivityLogAppService(IRepository<ActivityLog, Guid> repository, IClock clock)
+    public ActivityLogAppService(
+        IRepository<ActivityLog, Guid> repository,
+        IClock clock,
+        ProjectAccessGuard accessGuard)
     {
         _repository = repository;
         _clock = clock;
+        _accessGuard = accessGuard;
     }
 
     public virtual async Task<ActivityLogDto> GetAsync(Guid id)
     {
         var entity = await _repository.GetAsync(id);
+        await _accessGuard.EnsureEntityAsync(entity.EntityType, entity.EntityId);
         return ObjectMapper.Map<ActivityLog, ActivityLogDto>(entity);
     }
 
     public virtual async Task<PagedResultDto<ActivityLogDto>> GetListAsync(ActivityLogGetListInput input)
     {
+        // A non-ViewAll caller may only read the activity of an entity in a project they belong to.
+        var allowed = await _accessGuard.AllowedProjectIdsOrAllAsync();
+        if (allowed != null)
+        {
+            if (!input.EntityId.HasValue)
+            {
+                throw new AbpAuthorizationException("Activity must be requested for a specific entity.");
+            }
+
+            await _accessGuard.EnsureEntityAsync(input.EntityType, input.EntityId.Value);
+        }
+
         var queryable = await _repository.GetQueryableAsync();
 
         queryable = queryable

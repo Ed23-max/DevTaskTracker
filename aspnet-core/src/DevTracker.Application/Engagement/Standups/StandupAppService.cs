@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using DevTracker.Engagement.Standups;
+using DevTracker.Hierarchy;
 using DevTracker.Permissions;
 using Microsoft.AspNetCore.Authorization;
 using Volo.Abp.Domain.Repositories;
@@ -17,15 +18,18 @@ namespace DevTracker.Engagement.Standups;
 public class StandupAppService : DevTrackerAppService, IStandupAppService
 {
     private readonly IRepository<Standup, Guid> _standupRepository;
+    private readonly ProjectAccessGuard _accessGuard;
 
-    public StandupAppService(IRepository<Standup, Guid> standupRepository)
+    public StandupAppService(IRepository<Standup, Guid> standupRepository, ProjectAccessGuard accessGuard)
     {
         _standupRepository = standupRepository;
+        _accessGuard = accessGuard;
     }
 
     [Authorize(EngagementPermissions.Standups.Submit)]
     public async Task<StandupDto> SubmitAsync(SubmitStandupDto input)
     {
+        await _accessGuard.EnsureProjectAsync(input.ProjectId);
         var userId = CurrentUser.GetId();
         var today = Clock.Now.Date;
 
@@ -72,6 +76,7 @@ public class StandupAppService : DevTrackerAppService, IStandupAppService
     [Authorize(EngagementPermissions.Standups.ViewAll)]
     public async Task<List<StandupDto>> GetTeamAsync(Guid projectId, DateTime date)
     {
+        await _accessGuard.EnsureProjectAsync(projectId);
         var day = date.Date;
 
         var query = await _standupRepository.GetQueryableAsync();

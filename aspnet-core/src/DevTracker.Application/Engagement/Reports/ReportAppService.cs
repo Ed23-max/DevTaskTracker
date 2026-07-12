@@ -22,15 +22,18 @@ public class ReportAppService : DevTrackerAppService, IReportAppService
     private readonly IRepository<WorkItem, Guid> _workItemRepository;
     private readonly IRepository<WorkItemLink, Guid> _workItemLinkRepository;
     private readonly ProgressRollupService _progressRollupService;
+    private readonly ProjectAccessGuard _accessGuard;
 
     public ReportAppService(
         IRepository<WorkItem, Guid> workItemRepository,
         IRepository<WorkItemLink, Guid> workItemLinkRepository,
-        ProgressRollupService progressRollupService)
+        ProgressRollupService progressRollupService,
+        ProjectAccessGuard accessGuard)
     {
         _workItemRepository = workItemRepository;
         _workItemLinkRepository = workItemLinkRepository;
         _progressRollupService = progressRollupService;
+        _accessGuard = accessGuard;
     }
 
     /// <summary>Statuses that count as completed work.</summary>
@@ -39,6 +42,8 @@ public class ReportAppService : DevTrackerAppService, IReportAppService
 
     private async Task<List<WorkItem>> GetProjectItemsAsync(Guid projectId)
     {
+        // Single choke point for the five item-based report methods: enforce membership here.
+        await _accessGuard.EnsureProjectAsync(projectId);
         var query = await _workItemRepository.GetQueryableAsync();
         return await AsyncExecuter.ToListAsync(query.Where(x => x.ProjectId == projectId));
     }
@@ -68,8 +73,11 @@ public class ReportAppService : DevTrackerAppService, IReportAppService
     }
 
     /// <inheritdoc />
-    public Task<Hierarchy.ProjectProgressRollupDto> GetProjectProgressRollupAsync(Guid projectId)
-        => _progressRollupService.GetProjectRollupAsync(projectId);
+    public async Task<Hierarchy.ProjectProgressRollupDto> GetProjectProgressRollupAsync(Guid projectId)
+    {
+        await _accessGuard.EnsureProjectAsync(projectId);
+        return await _progressRollupService.GetProjectRollupAsync(projectId);
+    }
 
     public async Task<WorkloadDto> GetWorkloadAsync(Guid projectId)
     {

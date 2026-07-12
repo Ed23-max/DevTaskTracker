@@ -16,17 +16,48 @@ public class ModuleAppService
         IModuleAppService
 {
     private readonly IWorkItemScopeProvider _scopeProvider;
+    private readonly ProjectAccessGuard _accessGuard;
 
-    public ModuleAppService(IRepository<Module, Guid> repository, IWorkItemScopeProvider scopeProvider)
+    public ModuleAppService(
+        IRepository<Module, Guid> repository,
+        IWorkItemScopeProvider scopeProvider,
+        ProjectAccessGuard accessGuard)
         : base(repository)
     {
         _scopeProvider = scopeProvider;
+        _accessGuard = accessGuard;
         LocalizationResource = typeof(DevTrackerResource);
         GetPolicyName = HierarchyPermissions.Modules.Default;
         GetListPolicyName = HierarchyPermissions.Modules.Default;
         CreatePolicyName = HierarchyPermissions.Modules.Create;
         UpdatePolicyName = HierarchyPermissions.Modules.Update;
         DeletePolicyName = HierarchyPermissions.Modules.Delete;
+    }
+
+    protected override async Task<Module> GetEntityByIdAsync(Guid id)
+    {
+        var entity = await base.GetEntityByIdAsync(id);
+        await _accessGuard.EnsureProjectAsync(entity.ProjectId);
+        return entity;
+    }
+
+    public override async Task<ModuleDto> CreateAsync(CreateUpdateModuleDto input)
+    {
+        await _accessGuard.EnsureProjectAsync(input.ProjectId);
+        return await base.CreateAsync(input);
+    }
+
+    public override async Task<ModuleDto> UpdateAsync(Guid id, CreateUpdateModuleDto input)
+    {
+        await _accessGuard.EnsureProjectAsync(input.ProjectId);
+        return await base.UpdateAsync(id, input);
+    }
+
+    protected override async Task DeleteByIdAsync(Guid id)
+    {
+        var entity = await Repository.GetAsync(id);
+        await _accessGuard.EnsureProjectAsync(entity.ProjectId);
+        await base.DeleteByIdAsync(id);
     }
 
     protected override async Task<IQueryable<Module>> CreateFilteredQueryAsync(GetModuleListInput input)

@@ -16,17 +16,48 @@ public class ProcessAppService
         IProcessAppService
 {
     private readonly IWorkItemScopeProvider _scopeProvider;
+    private readonly ProjectAccessGuard _accessGuard;
 
-    public ProcessAppService(IRepository<Process, Guid> repository, IWorkItemScopeProvider scopeProvider)
+    public ProcessAppService(
+        IRepository<Process, Guid> repository,
+        IWorkItemScopeProvider scopeProvider,
+        ProjectAccessGuard accessGuard)
         : base(repository)
     {
         _scopeProvider = scopeProvider;
+        _accessGuard = accessGuard;
         LocalizationResource = typeof(DevTrackerResource);
         GetPolicyName = HierarchyPermissions.Processes.Default;
         GetListPolicyName = HierarchyPermissions.Processes.Default;
         CreatePolicyName = HierarchyPermissions.Processes.Create;
         UpdatePolicyName = HierarchyPermissions.Processes.Update;
         DeletePolicyName = HierarchyPermissions.Processes.Delete;
+    }
+
+    protected override async Task<Process> GetEntityByIdAsync(Guid id)
+    {
+        var entity = await base.GetEntityByIdAsync(id);
+        await _accessGuard.EnsureProjectAsync(entity.ProjectId);
+        return entity;
+    }
+
+    public override async Task<ProcessDto> CreateAsync(CreateUpdateProcessDto input)
+    {
+        await _accessGuard.EnsureProjectAsync(input.ProjectId);
+        return await base.CreateAsync(input);
+    }
+
+    public override async Task<ProcessDto> UpdateAsync(Guid id, CreateUpdateProcessDto input)
+    {
+        await _accessGuard.EnsureProjectAsync(input.ProjectId);
+        return await base.UpdateAsync(id, input);
+    }
+
+    protected override async Task DeleteByIdAsync(Guid id)
+    {
+        var entity = await Repository.GetAsync(id);
+        await _accessGuard.EnsureProjectAsync(entity.ProjectId);
+        await base.DeleteByIdAsync(id);
     }
 
     protected override async Task<IQueryable<Process>> CreateFilteredQueryAsync(GetProcessListInput input)

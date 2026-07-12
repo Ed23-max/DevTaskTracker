@@ -7,6 +7,7 @@ using DevTracker.Permissions;
 using Microsoft.AspNetCore.Authorization;
 using Volo.Abp;
 using Volo.Abp.Application.Services;
+using Volo.Abp.Authorization;
 using Volo.Abp.Domain.Repositories;
 
 namespace DevTracker.Hierarchy;
@@ -68,6 +69,30 @@ public class WorkspaceAppService
             throw new BusinessException(HierarchyErrorCodes.DuplicateWorkspaceSlug)
                 .WithData("Slug", normalized);
         }
+    }
+
+    // A workspace is visible by-id only to users who may see a project inside it, own it, or hold
+    // ViewAll — mirroring the list filter, which the base get-by-id path does not apply.
+    protected override async Task<Workspace> GetEntityByIdAsync(Guid id)
+    {
+        var entity = await base.GetEntityByIdAsync(id);
+
+        var scope = await _scopeProvider.GetScopeAsync();
+        if (scope.ViewAll || entity.OwnerId == scope.UserId)
+        {
+            return entity;
+        }
+
+        var allowedIds = scope.AllowedProjectIds.ToList();
+        var reachableProjectCount = allowedIds.Count == 0
+            ? 0
+            : await _projectRepository.CountAsync(p => p.WorkspaceId == id && allowedIds.Contains(p.Id));
+        if (reachableProjectCount == 0)
+        {
+            throw new AbpAuthorizationException("You do not have access to this workspace.");
+        }
+
+        return entity;
     }
 
     protected override async Task<IQueryable<Workspace>> CreateFilteredQueryAsync(GetWorkspaceListInput input)

@@ -23,15 +23,18 @@ public class DashboardAppService : DevTrackerAppService, IDashboardAppService
     private readonly IRepository<WorkItem, Guid> _workItemRepository;
     private readonly IRepository<WorkItemLink, Guid> _workItemLinkRepository;
     private readonly ProgressRollupService _progressRollupService;
+    private readonly ProjectAccessGuard _accessGuard;
 
     public DashboardAppService(
         IRepository<WorkItem, Guid> workItemRepository,
         IRepository<WorkItemLink, Guid> workItemLinkRepository,
-        ProgressRollupService progressRollupService)
+        ProgressRollupService progressRollupService,
+        ProjectAccessGuard accessGuard)
     {
         _workItemRepository = workItemRepository;
         _workItemLinkRepository = workItemLinkRepository;
         _progressRollupService = progressRollupService;
+        _accessGuard = accessGuard;
     }
 
     private static bool IsDone(WorkItemStatus status)
@@ -39,6 +42,7 @@ public class DashboardAppService : DevTrackerAppService, IDashboardAppService
 
     public async Task<ProjectDashboardDto> GetProjectDashboardAsync(Guid projectId)
     {
+        await _accessGuard.EnsureProjectAsync(projectId);
         var query = await _workItemRepository.GetQueryableAsync();
         var items = await AsyncExecuter.ToListAsync(query.Where(x => x.ProjectId == projectId));
         var now = Clock.Now;

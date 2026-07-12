@@ -27,19 +27,22 @@ public class WorkItemAppService
     private readonly IRepository<QaFeedback, Guid> _qaFeedbackRepository;
     private readonly IJsonSerializer _jsonSerializer;
     private readonly IWorkItemScopeProvider _scopeProvider;
+    private readonly ProjectAccessGuard _accessGuard;
 
     public WorkItemAppService(
         IRepository<WorkItem, Guid> repository,
         IRepository<ActivityLog, Guid> activityLogRepository,
         IRepository<QaFeedback, Guid> qaFeedbackRepository,
         IJsonSerializer jsonSerializer,
-        IWorkItemScopeProvider scopeProvider)
+        IWorkItemScopeProvider scopeProvider,
+        ProjectAccessGuard accessGuard)
         : base(repository)
     {
         _activityLogRepository = activityLogRepository;
         _qaFeedbackRepository = qaFeedbackRepository;
         _jsonSerializer = jsonSerializer;
         _scopeProvider = scopeProvider;
+        _accessGuard = accessGuard;
         LocalizationResource = typeof(DevTrackerResource);
         GetPolicyName = HierarchyPermissions.WorkItems.Default;
         GetListPolicyName = HierarchyPermissions.WorkItems.Default;
@@ -85,8 +88,38 @@ public class WorkItemAppService
                      (x.ExternalCode != null && x.ExternalCode.Contains(input.Filter!)));
     }
 
+    // Get-by-id (used by GetAsync and the base Update/Delete paths) must enforce the same
+    // membership boundary as the list query — otherwise a foreign work item is readable/editable
+    // by GUID. The list filter (CreateFilteredQueryAsync) does NOT cover this path.
+    protected override async Task<WorkItem> GetEntityByIdAsync(Guid id)
+    {
+        var entity = await base.GetEntityByIdAsync(id);
+        await _accessGuard.EnsureProjectAsync(entity.ProjectId);
+        return entity;
+    }
+
+    // Loads a work item for a mutation action and enforces project membership. The custom
+    // action methods below call Repository.GetAsync directly (bypassing GetEntityByIdAsync),
+    // so they route through here instead.
+    private async Task<WorkItem> GetScopedAsync(Guid id)
+    {
+        var entity = await Repository.GetAsync(id);
+        await _accessGuard.EnsureProjectAsync(entity.ProjectId);
+        return entity;
+    }
+
+    // Delete-by-id bypasses GetEntityByIdAsync in ABP, so guard it explicitly: a foreign work item
+    // must not be deletable by GUID.
+    protected override async Task DeleteByIdAsync(Guid id)
+    {
+        var entity = await Repository.GetAsync(id);
+        await _accessGuard.EnsureProjectAsync(entity.ProjectId);
+        await base.DeleteByIdAsync(id);
+    }
+
     public override async Task<WorkItemDto> CreateAsync(CreateUpdateWorkItemDto input)
     {
+        await _accessGuard.EnsureProjectAsync(input.ProjectId);
         var dto = await base.CreateAsync(input);
 
         await RecordActivityAsync(dto.Id, "Created", new
@@ -102,6 +135,9 @@ public class WorkItemAppService
 
     public override async Task<WorkItemDto> UpdateAsync(Guid id, CreateUpdateWorkItemDto input)
     {
+        // Guard both the target project the item would move into and (via GetEntityByIdAsync in
+        // base.UpdateAsync) the project it currently lives in.
+        await _accessGuard.EnsureProjectAsync(input.ProjectId);
         var dto = await base.UpdateAsync(id, input);
 
         await RecordActivityAsync(dto.Id, "Updated", new
@@ -123,7 +159,7 @@ public class WorkItemAppService
             await CheckPolicyAsync(requiredPolicy);
         }
 
-        var entity = await Repository.GetAsync(id);
+        var entity = await GetScopedAsync(id);
         var previousStatus = entity.Status;
         entity.ChangeStatus(target);
         await Repository.UpdateAsync(entity, autoSave: true);
@@ -140,7 +176,7 @@ public class WorkItemAppService
     [Authorize(HierarchyPermissions.WorkItems.Assign)]
     public virtual async Task<WorkItemDto> AssignAsync(Guid id, Guid? assigneeId)
     {
-        var entity = await Repository.GetAsync(id);
+        var entity = await GetScopedAsync(id);
         var previousAssigneeId = entity.AssigneeId;
         entity.Assign(assigneeId);
         await Repository.UpdateAsync(entity, autoSave: true);
@@ -184,7 +220,7 @@ public class WorkItemAppService
     [Authorize(HierarchyPermissions.WorkItems.MarkDeveloperComplete)]
     public virtual async Task<WorkItemDto> MarkDeveloperCompleteAsync(Guid id)
     {
-        var entity = await Repository.GetAsync(id);
+        var entity = await GetScopedAsync(id);
         entity.MarkDeveloperComplete(CurrentUser.GetId(), Clock.Now);
         if (entity.Status == WorkItemStatus.InDevelopment)
         {
@@ -198,7 +234,7 @@ public class WorkItemAppService
     [Authorize(HierarchyPermissions.WorkItems.QaVerify)]
     public virtual async Task<WorkItemDto> QaVerifyAsync(Guid id)
     {
-        var entity = await Repository.GetAsync(id);
+        var entity = await GetScopedAsync(id);
         entity.QaVerify(CurrentUser.GetId(), Clock.Now);
         if (entity.Status == WorkItemStatus.InQa)
         {
@@ -217,7 +253,7 @@ public class WorkItemAppService
             throw new BusinessException(HierarchyErrorCodes.QaRejectionRequiresFeedback);
         }
 
-        var entity = await Repository.GetAsync(id);
+        var entity = await GetScopedAsync(id);
         entity.QaReject(CurrentUser.GetId(), Clock.Now);
         if (entity.Status != WorkItemStatus.InDevelopment &&
             WorkItem.IsTransitionAllowed(entity.Status, WorkItemStatus.InDevelopment))
@@ -237,7 +273,7 @@ public class WorkItemAppService
     [Authorize(HierarchyPermissions.WorkItems.PoSignOff)]
     public virtual async Task<WorkItemDto> PoSignOffAsync(Guid id)
     {
-        var entity = await Repository.GetAsync(id);
+        var entity = await GetScopedAsync(id);
         entity.PoSignOff(CurrentUser.GetId(), Clock.Now);
         if (entity.Status == WorkItemStatus.PoReview)
         {
@@ -251,7 +287,7 @@ public class WorkItemAppService
     [Authorize(HierarchyPermissions.WorkItems.ProposeEstimate)]
     public virtual async Task<WorkItemDto> ProposeEstimateAsync(Guid id, EstimateInput input)
     {
-        var entity = await Repository.GetAsync(id);
+        var entity = await GetScopedAsync(id);
         entity.ProposeEstimate(input.Minutes, CurrentUser.GetId(), Clock.Now);
         await Repository.UpdateAsync(entity, autoSave: true);
         await RecordActivityAsync(entity.Id, "EstimateProposed", new { input.Minutes });
@@ -261,7 +297,7 @@ public class WorkItemAppService
     [Authorize(HierarchyPermissions.WorkItems.AgreeEstimate)]
     public virtual async Task<WorkItemDto> AgreeEstimateAsync(Guid id, EstimateInput input)
     {
-        var entity = await Repository.GetAsync(id);
+        var entity = await GetScopedAsync(id);
         entity.AgreeEstimate(input.Minutes, CurrentUser.GetId(), Clock.Now);
         await Repository.UpdateAsync(entity, autoSave: true);
         await RecordActivityAsync(entity.Id, "EstimateAgreed", new { input.Minutes });
@@ -271,7 +307,7 @@ public class WorkItemAppService
     [Authorize(HierarchyPermissions.WorkItems.SetClientVisible)]
     public virtual async Task<WorkItemDto> SetClientVisibleAsync(Guid id, bool visible)
     {
-        var entity = await Repository.GetAsync(id);
+        var entity = await GetScopedAsync(id);
         entity.SetClientVisible(visible);
         await Repository.UpdateAsync(entity, autoSave: true);
         await RecordActivityAsync(entity.Id, visible ? "MadeClientVisible" : "MadeInternal", null);
@@ -280,6 +316,7 @@ public class WorkItemAppService
 
     public virtual async Task<List<QaFeedbackDto>> GetQaFeedbackAsync(Guid id)
     {
+        await _accessGuard.EnsureEntityAsync(WorkItemEntityType, id);
         var list = await _qaFeedbackRepository.GetListAsync(x => x.WorkItemId == id);
         return list
             .OrderByDescending(x => x.CreationTime)

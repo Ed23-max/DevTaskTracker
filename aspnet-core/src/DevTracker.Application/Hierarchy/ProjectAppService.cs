@@ -16,11 +16,16 @@ public class ProjectAppService
         IProjectAppService
 {
     private readonly IWorkItemScopeProvider _scopeProvider;
+    private readonly ProjectAccessGuard _accessGuard;
 
-    public ProjectAppService(IRepository<Project, Guid> repository, IWorkItemScopeProvider scopeProvider)
+    public ProjectAppService(
+        IRepository<Project, Guid> repository,
+        IWorkItemScopeProvider scopeProvider,
+        ProjectAccessGuard accessGuard)
         : base(repository)
     {
         _scopeProvider = scopeProvider;
+        _accessGuard = accessGuard;
         LocalizationResource = typeof(DevTrackerResource);
         GetPolicyName = HierarchyPermissions.Projects.Default;
         GetListPolicyName = HierarchyPermissions.Projects.Default;
@@ -92,10 +97,26 @@ public class ProjectAppService
     /// Records a deployment for the project (POST /api/app/project/{id}/record-deploy).
     /// Surfaces "last deployed" so reviewers see real movement. Gated on Projects.Update.
     /// </summary>
+    // A user may only read/update/delete a project they are a member or owner of. GetAsync and
+    // the base Update/Delete paths route through here; the list filter does not cover get-by-id.
+    protected override async Task<Project> GetEntityByIdAsync(Guid id)
+    {
+        var entity = await base.GetEntityByIdAsync(id);
+        await _accessGuard.EnsureProjectAsync(entity.Id);
+        return entity;
+    }
+
+    protected override async Task DeleteByIdAsync(Guid id)
+    {
+        await _accessGuard.EnsureProjectAsync(id);
+        await base.DeleteByIdAsync(id);
+    }
+
     [Authorize(HierarchyPermissions.Projects.Update)]
     public virtual async Task<ProjectDto> RecordDeployAsync(Guid id)
     {
         var entity = await Repository.GetAsync(id);
+        await _accessGuard.EnsureProjectAsync(entity.Id);
         entity.RecordDeploy(Clock.Now);
         await Repository.UpdateAsync(entity, autoSave: true);
         return await MapToGetOutputDtoAsync(entity);
