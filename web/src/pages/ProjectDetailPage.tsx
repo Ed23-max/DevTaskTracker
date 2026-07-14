@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, GitBranch, ListTodo, Plus } from 'lucide-react';
+import { ArrowLeft, GitBranch, ListTodo, ListTree, Plus, Table2 } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge, Button, EmptyState, Spinner } from '@/components/ui';
 import { cn } from '@/lib/utils';
@@ -15,6 +15,7 @@ import {
 } from '@/features/hierarchy/types';
 import { useWorkItems } from '@/features/workitems/hooks';
 import { WorkItemsTable } from '@/features/workitems/WorkItemsTable';
+import { WorkItemsTree } from '@/features/workitems/WorkItemsTree';
 import { WorkItemDrawer } from '@/features/workitems/WorkItemDrawer';
 import { WorkItemCreateModal } from '@/features/workitems/WorkItemCreateModal';
 import { ProjectActivityTab, ProjectFilesTab } from '@/features/workitems';
@@ -28,6 +29,7 @@ export function ProjectDetailPage() {
   const canCreateWorkItem = hasPermission('DevTracker.Hierarchy.WorkItems.Create');
 
   const [tab, setTab] = useState<Tab>('Processes');
+  const [wiView, setWiView] = useState<'tree' | 'list'>('tree');
   const [createWi, setCreateWi] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
 
@@ -138,30 +140,58 @@ export function ProjectDetailPage() {
       {tab === 'Files' && id && <ProjectFilesTab projectId={id} />}
       {tab === 'Activity' && id && <ProjectActivityTab projectId={id} />}
 
-      {tab === 'Work Items' &&
-        (workItems.isLoading ? (
-          <div className="flex justify-center py-16">
-            <Spinner className="h-6 w-6 text-primary" />
+      {tab === 'Work Items' && id && (
+        <div>
+          {/* Grouped (Process → Module → Work Item) vs flat list */}
+          <div className="mb-3 inline-flex rounded-md border border-border p-0.5">
+            {(
+              [
+                ['tree', 'Grouped', ListTree],
+                ['list', 'List', Table2],
+              ] as const
+            ).map(([key, label, Icon]) => (
+              <button
+                key={key}
+                onClick={() => setWiView(key)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-sm font-medium transition-colors',
+                  wiView === key
+                    ? 'bg-primary/10 text-primary'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <Icon className="h-4 w-4" /> {label}
+              </button>
+            ))}
           </div>
-        ) : (workItems.data?.items ?? []).length === 0 ? (
-          <EmptyState
-            icon={ListTodo}
-            title="No work items yet"
-            description="Create the first task, bug, or feature for this project."
-            action={
-              canCreateWorkItem && (
-                <Button onClick={() => setCreateWi(true)}>
-                  <Plus className="h-4 w-4" /> New work item
-                </Button>
-              )
-            }
-          />
-        ) : (
-          <WorkItemsTable
-            items={workItems.data?.items ?? []}
-            onRowClick={setActiveId}
-          />
-        ))}
+
+          {wiView === 'tree' ? (
+            <WorkItemsTree projectId={id} onRowClick={setActiveId} />
+          ) : workItems.isLoading ? (
+            <div className="flex justify-center py-16">
+              <Spinner className="h-6 w-6 text-primary" />
+            </div>
+          ) : (workItems.data?.items ?? []).length === 0 ? (
+            <EmptyState
+              icon={ListTodo}
+              title="No work items yet"
+              description="Create the first task, bug, or feature for this project."
+              action={
+                canCreateWorkItem && (
+                  <Button onClick={() => setCreateWi(true)}>
+                    <Plus className="h-4 w-4" /> New work item
+                  </Button>
+                )
+              }
+            />
+          ) : (
+            <WorkItemsTable
+              items={workItems.data?.items ?? []}
+              onRowClick={setActiveId}
+            />
+          )}
+        </div>
+      )}
 
       {id && (
         <WorkItemCreateModal

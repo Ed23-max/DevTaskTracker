@@ -150,6 +150,14 @@ public class WorkItemAppService
         return dto;
     }
 
+    // The PUT/update path maps Status straight onto the entity via AutoMapper (bypassing
+    // ChangeStatus), so reconcile the completion markers here too — after the mapping, before save.
+    protected override async Task MapToEntityAsync(CreateUpdateWorkItemDto updateInput, WorkItem entity)
+    {
+        await base.MapToEntityAsync(updateInput, entity);
+        entity.SyncCompletionToStatus(CurrentUser.GetId(), Clock.Now);
+    }
+
     [Authorize(HierarchyPermissions.WorkItems.Move)]
     public virtual async Task<WorkItemDto> ChangeStatusAsync(Guid id, WorkItemStatus target)
     {
@@ -162,6 +170,9 @@ public class WorkItemAppService
         var entity = await GetScopedAsync(id);
         var previousStatus = entity.Status;
         entity.ChangeStatus(target);
+        // Keep the two-sided completion markers consistent with the new pipeline position, so a
+        // status advanced straight to Done (via the dropdown) can't show as "only developed".
+        entity.SyncCompletionToStatus(CurrentUser.GetId(), Clock.Now);
         await Repository.UpdateAsync(entity, autoSave: true);
 
         await RecordActivityAsync(entity.Id, "StatusChanged", new

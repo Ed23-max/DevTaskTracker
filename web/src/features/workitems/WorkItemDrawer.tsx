@@ -8,6 +8,7 @@ import { Field, Select, Textarea } from '@/features/hierarchy/form-controls';
 import { UserPicker } from '@/features/common';
 import { useUsers, useUserMap } from '@/features/hierarchy/useUsers';
 import { userDisplayName } from '@/features/hierarchy/types';
+import { useSprints } from '@/features/agile/api';
 import { useAuth } from '@/features/auth/auth-context';
 import { cn } from '@/lib/utils';
 import {
@@ -108,6 +109,7 @@ export function WorkItemDrawer({
   const canUpdate = hasPermission('DevTracker.Hierarchy.WorkItems.Update');
   const canDelete = hasPermission('DevTracker.Hierarchy.WorkItems.Delete');
   const canWatch = hasPermission('DevTracker.Collaboration.Watchers.Manage');
+  const canViewSprints = hasPermission('DevTracker.Agile.Sprints');
 
   // Per-target status gating — mirrors the Kanban board's MOVE_POLICY map so the
   // dropdown only offers transitions the user is actually permitted to make.
@@ -125,6 +127,10 @@ export function WorkItemDrawer({
   const changeStatus = useChangeStatus();
   const assign = useAssignWorkItem();
   const del = useDeleteWorkItem();
+  const sprintsQuery = useSprints(
+    open ? item?.projectId ?? null : null,
+    { enabled: canViewSprints },
+  );
 
   const labels = useWorkItemLabels(open ? currentId ?? undefined : undefined);
   const watchers = useWatchers(open ? currentId ?? undefined : undefined);
@@ -365,6 +371,31 @@ export function WorkItemDrawer({
                     />
                   </Field>
                 </div>
+
+                {/* Sprint assignment — pull this item into (or out of) a sprint without
+                    leaving the drawer. */}
+                {canViewSprints && (
+                  <Field label="Sprint" htmlFor="wi-sprint">
+                    <Select
+                      id="wi-sprint"
+                      value={item.sprintId ?? ''}
+                      disabled={!canUpdate || save.isPending}
+                      onChange={(e) =>
+                        save.mutate({
+                          id: item.id,
+                          dto: buildDto(item, { sprintId: e.target.value || null }),
+                        })
+                      }
+                    >
+                      <option value="">No sprint</option>
+                      {(sprintsQuery.data?.items ?? []).map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.title ?? 'Untitled sprint'}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                )}
 
                 {/* Description with markdown preview */}
                 <div className="space-y-1.5">
@@ -617,6 +648,10 @@ function buildDto(
     startDate: item.startDate,
     dueDate: item.dueDate,
     assigneeId: item.assigneeId,
+    // Preserve sprint/release/milestone links — omitting them from the PUT would null them out.
+    sprintId: item.sprintId,
+    releaseId: item.releaseId,
+    milestoneId: item.milestoneId,
     order: item.order,
     externalCode: item.externalCode,
     ...patch,

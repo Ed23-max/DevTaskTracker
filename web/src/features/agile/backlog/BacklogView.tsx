@@ -101,8 +101,10 @@ export function BacklogView({ projectId }: BacklogViewProps) {
   // sprint picker needs the Sprints permission — gate it so it never 403s.
   const canViewSprints = hasPermission('DevTracker.Agile.Sprints');
 
+  // The backlog is everything not yet pulled into a sprint (and not already done),
+  // regardless of pipeline status — so freshly-created "Assigned" items show up and
+  // can be scheduled, rather than only items manually moved to "Pending".
   const query = useWorkItems(projectId, {
-    status: WorkItemStatus.Pending,
     maxResultCount: 500,
     sorting: 'order',
   });
@@ -116,7 +118,9 @@ export function BacklogView({ projectId }: BacklogViewProps) {
   // reordering is meaningful and sticky.
   const items = useMemo(() => {
     const list = query.data?.items ?? [];
-    return [...list].sort((a, b) => a.order - b.order);
+    return list
+      .filter((i) => !i.sprintId && i.status !== WorkItemStatus.Done)
+      .sort((a, b) => a.order - b.order);
   }, [query.data]);
 
   const sprints = sprintsQuery.data?.items ?? [];
@@ -124,9 +128,6 @@ export function BacklogView({ projectId }: BacklogViewProps) {
     sprints.find((s) => s.id === id)?.title ?? null;
 
   const totalPoints = items.reduce((sum, i) => sum + (i.storyPoints ?? 0), 0);
-  const assignedPoints = items
-    .filter((i) => i.sprintId)
-    .reduce((sum, i) => sum + (i.storyPoints ?? 0), 0);
 
   const mutation = useMutation({
     mutationFn: ({
@@ -240,21 +241,16 @@ export function BacklogView({ projectId }: BacklogViewProps) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard label="Backlog items" value={items.length} icon={Inbox} />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <StatCard label="Unscheduled items" value={items.length} icon={Inbox} />
         <StatCard label="Total story points" value={totalPoints} icon={Layers} />
-        <StatCard
-          label="Points scheduled"
-          value={`${assignedPoints} / ${totalPoints}`}
-          icon={Layers}
-        />
       </div>
 
       {items.length === 0 ? (
         <EmptyState
           icon={Inbox}
-          title="Backlog is empty"
-          description="Unscheduled work items with a Backlog status will show here, ready to be prioritised and assigned to sprints."
+          title="Nothing to schedule"
+          description="Work items that aren't in a sprint yet appear here, ready to be prioritised and pulled into a sprint. Everything is currently scheduled or done."
         />
       ) : (
         <Card>

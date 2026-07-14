@@ -174,6 +174,42 @@ public class WorkItem : DevTrackerAggregateRoot
         PoSignedOffBy = userId;
     }
 
+    /// <summary>
+    /// Reconciles the two-sided completion markers with the current pipeline <see cref="Status"/>
+    /// so the two can never disagree — a Done item can't show as "only developed". Status is the
+    /// source of truth: reaching a milestone implies the prior gates are satisfied, and moving back
+    /// for rework clears them (mirroring <see cref="QaReject"/>). Only flips the audit stamp when a
+    /// marker actually changes, preserving the original who/when for markers set by the dedicated
+    /// actions (<see cref="MarkDeveloperComplete"/>/<see cref="QaVerify"/>/<see cref="PoSignOff"/>).
+    /// </summary>
+    public void SyncCompletionToStatus(Guid actorId, DateTime when)
+    {
+        var developed = Status >= WorkItemStatus.ReadyForTesting;
+        var verified = Status >= WorkItemStatus.QaCertified;
+        var signedOff = Status >= WorkItemStatus.ReadyForProduction;
+
+        if (developed != DeveloperComplete)
+        {
+            DeveloperComplete = developed;
+            DeveloperCompletedAt = developed ? when : null;
+            DeveloperCompletedBy = developed ? actorId : null;
+        }
+
+        if (verified != QaVerified)
+        {
+            QaVerified = verified;
+            QaVerifiedAt = verified ? when : null;
+            QaVerifiedBy = verified ? actorId : null;
+        }
+
+        if (signedOff != PoSignedOff)
+        {
+            PoSignedOff = signedOff;
+            PoSignedOffAt = signedOff ? when : null;
+            PoSignedOffBy = signedOff ? actorId : null;
+        }
+    }
+
     public void SetClientVisible(bool visible) => ClientVisible = visible;
 
     public void RecordPush(DateTime when) => LastPushedAt = when;
